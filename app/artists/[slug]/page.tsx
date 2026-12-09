@@ -124,12 +124,13 @@ export default function ArtistDetailPage() {
     .slice(0, 8)
     .map(x => x.a);
 
-  // Upcoming events they are not on: matching genre first, then soonest.
-  const fits = (ev: (typeof events)[number]) => (words.speaker ? (ev.category === "Learn & Connect" ? 1 : 0) : shared(ev.genres));
+  // Upcoming events (they are not on) where the similar talent above performs: most of them first, then soonest.
+  const similarNames = new Map(talent.flatMap(a => [[nameOf(a), a.id], [a.name, a.id]] as [string, number][]));
+  const similarOn = (ev: (typeof events)[number]) => new Set(ev.lineup.map(n => similarNames.get(n)).filter(id => id != null)).size;
   const suggestions = nowMs
     ? events
-        .filter(ev => !isEventPast(ev, nowMs) && !mine.includes(ev))
-        .sort((a, b) => fits(b) - fits(a) || eventStartMs(a) - eventStartMs(b))
+        .filter(ev => !isEventPast(ev, nowMs) && !mine.includes(ev) && similarOn(ev) > 0)
+        .sort((a, b) => similarOn(b) - similarOn(a) || eventStartMs(a) - eventStartMs(b))
         .slice(0, 6)
     : [];
 
