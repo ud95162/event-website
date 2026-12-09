@@ -3,6 +3,7 @@ import { getPool } from "../../../lib/db";
 import { imgMarker } from "../../../lib/select";
 import { ensureSchema } from "../../../lib/schema";
 import { imgUrl, keepImg, keepImgParams } from "../../../lib/images";
+import { requireAdmin } from "../../../lib/auth";
 
 function clampRating(r: unknown): number {
   const n = Math.round(Number(r));
@@ -13,6 +14,8 @@ export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = requireAdmin(req);
+  if (denied) return denied;
   await ensureSchema();
   const { id } = await params;
   const pool = getPool();
@@ -30,9 +33,11 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = requireAdmin(req);
+  if (denied) return denied;
   await ensureSchema();
   const { id } = await params;
   const pool = getPool();

@@ -38,6 +38,10 @@ GRANT ALL PRIVILEGES ON ${DB_NAME}.* TO '${DB_USER}'@'localhost';
 FLUSH PRIVILEGES;
 SQL
 
+if [ -z "${ADMIN_PASS:-}" ]; then
+  read -rsp "Enter a strong password for the website admin account: " ADMIN_PASS; echo
+fi
+
 echo "==> Preparing app directory"
 sudo mkdir -p "$APP_DIR"
 sudo chown -R "$USER":"$USER" "$APP_DIR"
@@ -51,6 +55,9 @@ MYSQL_PASSWORD=${DB_PASS}
 MYSQL_DATABASE=${DB_NAME}
 NODE_ENV=production
 PORT=3001
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=${ADMIN_PASS}
+AUTH_SECRET=$(openssl rand -hex 32)
 ENV
 
 echo "==> Configuring nginx reverse proxy"

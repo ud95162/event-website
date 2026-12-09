@@ -6,6 +6,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useAdminData, Event } from "../../context/AdminDataContext";
 import { Plus, Pencil, Trash2, X, Check, Search, ArrowUp, ArrowDown, ArrowUpDown, List, LayoutGrid, MapPin, Calendar, ChevronLeft, ChevronRight } from "lucide-react";
 import { fmtStamp } from "../../lib/stamps";
+import { adminFetch } from "../../lib/adminFetch";
 
 const LIST_STATE_KEY = "admin-events-list";
 const PER_PAGE_OPTIONS = [10, 25, 50, 100];
@@ -119,7 +120,7 @@ export default function EventsAdminPage() {
   // Delete on the server first, then refresh the current page (stepping back if it emptied).
   const handleDelete = async (id: number) => {
     setConfirmDelete(null);
-    try { await fetch(`/api/events/${id}`, { method: "DELETE" }); } catch { /* refetch below shows the truth */ }
+    try { await adminFetch(`/api/events/${id}`, { method: "DELETE" }); } catch { /* refetch below shows the truth */ }
     deleteEvent(id); // keep the shared admin data in sync (idempotent DELETE)
     if (paged.length === 1 && page > 1) setPage(page - 1); else setRefreshKey(k => k + 1);
   };

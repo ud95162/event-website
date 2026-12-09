@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Eye, MousePointerClick, TrendingUp, CalendarDays, Percent, Building2, Info, Music2, X, Search } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useAdminData } from "../../context/AdminDataContext";
+import { adminFetch } from "../../lib/adminFetch";
 
 type Row = { entityType: string; entityId: number; name: string; views: number; clicks: number };
 type Analytics = {
@@ -52,7 +53,7 @@ export default function AdminAnalytics() {
   const myOrg = user?.orgName ?? "";
 
   useEffect(() => {
-    fetch("/api/analytics").then(r => r.json()).then(setData).catch(() => {});
+    adminFetch("/api/analytics").then(r => (r.ok ? r.json() : null)).then(setData).catch(() => {});
   }, []);
 
   // eventId -> counts, and organizer-name -> counts (organizer public-page views)

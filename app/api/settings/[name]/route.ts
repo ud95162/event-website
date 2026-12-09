@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPool } from "../../../lib/db";
 import { ensureSchema } from "../../../lib/schema";
+import { requireAdmin } from "../../../lib/auth";
 
 function parse(v: any) {
   if (v == null) return null;
@@ -23,6 +24,8 @@ export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ name: string }> }
 ) {
+  const denied = requireAdmin(req);
+  if (denied) return denied;
   await ensureSchema();
   const { name } = await params;
   const pool = getPool();

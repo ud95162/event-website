@@ -22,11 +22,11 @@ export default function AdminLoginPage() {
     e.preventDefault();
     setLoading(true);
     setError("");
-    const ok = await login(username, password);
-    if (ok) {
+    const problem = await login(username, password);
+    if (!problem) {
       router.replace("/admin");
     } else {
-      setError("That username or password doesn't look right. Please try again.");
+      setError(problem);
       setLoading(false);
     }
   };

@@ -4,6 +4,8 @@ import { createContext, useContext, useState, useEffect, useRef, ReactNode } fro
 import { usePathname } from "next/navigation";
 import { Event } from "../data/events";
 import { Artist } from "../data/artists";
+import { adminFetch } from "../lib/adminFetch";
+import { useAuth } from "./AuthContext";
 
 export type { Event, Artist };
 
@@ -53,6 +55,7 @@ export type Organizer = {
   updatedAt?: string;   // when it was last modified (ISO)
   name: string;
   logo?: string;
+  verified?: boolean;   // shows the blue "Verified organizer" tick on event pages
   description?: string;
   banner?: string;
   email?: string;
@@ -82,6 +85,7 @@ type AdminDataContextType = {
 
   // Events CRUD (add/update resolve true on success, false if the request failed)
   addEvent: (ev: Omit<Event, "id">) => Promise<boolean>;
+  eventError: string;   // why the last event save was refused (empty when unknown)
   updateEvent: (ev: Event) => Promise<boolean>;
   deleteEvent: (id: number) => void;
 
@@ -121,8 +125,12 @@ type AdminDataContextType = {
 const AdminDataContext = createContext<AdminDataContextType | null>(null);
 
 async function jsonFetch<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init);
-  if (!res.ok) throw new Error(`Request failed: ${url} (${res.status})`);
+  // Calls with options are admin actions (or admin-only fields), so they carry the sign-in token.
+  const res = init ? await adminFetch(url, init) : await fetch(url);
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(body?.error || `Request failed: ${url} (${res.status})`);
+  }
   return res.json();
 }
 
@@ -199,7 +207,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
       jobs.push(
         jsonFetch<Event[]>("/api/events/featured").then((d) => { setFeaturedEvents(d); writeCache("featuredEvents", d); }),
         jsonFetch<Artist[]>("/api/artists/featured").then((d) => { setFeaturedArtists(d); writeCache("featuredArtists", d); }),
-        jsonFetch<Organizer[]>("/api/organizers").then((d) => { setOrganizers(d); writeCache("organizers", d); }),
+        jsonFetch<Organizer[]>("/api/organizers", {}).then((d) => { setOrganizers(d); writeCache("organizers", d); }),
         jsonFetch<string[]>("/api/genres").then((d) => { setGenres(d); writeCache("genres", d); }),
         jsonFetch<Record<string, string>>("/api/genres?colors=1").then((d) => { setGenreColors(d); writeCache("genreColors", d); }),
         jsonFetch<string[]>("/api/badges").then((d) => { setBadges(d); writeCache("badges", d); }),
@@ -266,10 +274,18 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
     else setTimeout(warm, 2500);
   }, []);
 
+  // Signing in as admin adds the organizers' login usernames, which the public list leaves out.
+  const { user } = useAuth();
+  const adminToken = user?.role === "admin" ? user.token : undefined;
+  useEffect(() => {
+    if (!adminToken) return;
+    jsonFetch<Organizer[]>("/api/organizers", { cache: "no-store" }).then(setOrganizers).catch(() => {});
+  }, [adminToken]);
+
   const updatePopupSettings = async (s: PopupSettings): Promise<boolean> => {
     setPopupSettings(s);
     try {
-      const res = await fetch("/api/settings/popup", {
+      const res = await adminFetch("/api/settings/popup", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(s),
@@ -281,7 +297,14 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
   };
 
   // ---- Events ----
+  const [eventError, setEventError] = useState("");
+  const failed = (err: unknown) => {
+    const msg = err instanceof Error ? err.message : "";
+    setEventError(msg.startsWith("Request failed") ? "" : msg);
+    return false;
+  };
   const addEvent = async (ev: Omit<Event, "id">): Promise<boolean> => {
+    setEventError("");
     try {
       const created = await jsonFetch<Event>("/api/events", {
         method: "POST",
@@ -290,11 +313,12 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
       });
       setEvents((prev) => [...prev, created]);
       return true;
-    } catch {
-      return false;
+    } catch (err) {
+      return failed(err);
     }
   };
   const updateEvent = async (ev: Event): Promise<boolean> => {
+    setEventError("");
     setEvents((prev) => prev.map((e) => (e.id === ev.id ? ev : e)));
     try {
       const updated = await jsonFetch<Event>(`/api/events/${ev.id}`, {
@@ -304,13 +328,13 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
       });
       setEvents((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
       return true;
-    } catch {
-      return false;
+    } catch (err) {
+      return failed(err);
     }
   };
   const deleteEvent = (id: number) => {
     setEvents((prev) => prev.filter((e) => e.id !== id));
-    fetch(`/api/events/${id}`, { method: "DELETE" }).catch(() => {});
+    adminFetch(`/api/events/${id}`, { method: "DELETE" }).catch(() => {});
   };
 
   // ---- Artists ----
@@ -343,7 +367,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
   };
   const deleteArtist = (id: number) => {
     setArtists((prev) => prev.filter((x) => x.id !== id));
-    fetch(`/api/artists/${id}`, { method: "DELETE" }).catch(() => {});
+    adminFetch(`/api/artists/${id}`, { method: "DELETE" }).catch(() => {});
   };
 
   // ---- Organizers ----
@@ -381,7 +405,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
   };
   const deleteOrganizer = (id: number) => {
     setOrganizers((prev) => prev.filter((o) => o.id !== id));
-    fetch(`/api/organizers/${id}`, { method: "DELETE" }).catch(() => {});
+    adminFetch(`/api/organizers/${id}`, { method: "DELETE" }).catch(() => {});
   };
 
   // ---- Genres ----
@@ -389,7 +413,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
     const v = name.trim();
     if (!v || genres.some((g) => g.toLowerCase() === v.toLowerCase())) return;
     setGenres((prev) => [...prev, v]);
-    fetch("/api/genres", {
+    adminFetch("/api/genres", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name: v }),
@@ -410,7 +434,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
   };
   const deleteGenre = (name: string) => {
     setGenres((prev) => prev.filter((g) => g !== name));
-    fetch(`/api/genres?name=${encodeURIComponent(name)}`, { method: "DELETE" }).catch(() => {});
+    adminFetch(`/api/genres?name=${encodeURIComponent(name)}`, { method: "DELETE" }).catch(() => {});
   };
 
   // ---- Badges ----
@@ -418,7 +442,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
     const v = name.trim().toUpperCase();
     if (!v || badges.some((b) => b.toUpperCase() === v)) return;
     setBadges((prev) => [...prev, v]);
-    fetch("/api/badges", {
+    adminFetch("/api/badges", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name: v }),
@@ -426,7 +450,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
   };
   const deleteBadge = (name: string) => {
     setBadges((prev) => prev.filter((b) => b !== name));
-    fetch(`/api/badges?name=${encodeURIComponent(name)}`, { method: "DELETE" }).catch(() => {});
+    adminFetch(`/api/badges?name=${encodeURIComponent(name)}`, { method: "DELETE" }).catch(() => {});
   };
 
   // ---- Banners ----
@@ -459,7 +483,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
   };
   const deleteBanner = (id: number) => {
     setBanners((prev) => prev.filter((b) => b.id !== id));
-    fetch(`/api/banners/${id}`, { method: "DELETE" }).catch(() => {});
+    adminFetch(`/api/banners/${id}`, { method: "DELETE" }).catch(() => {});
   };
 
   // ---- Brands ----
@@ -478,7 +502,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
   };
   const deleteBrand = (id: number) => {
     setBrands((prev) => prev.filter((b) => b.id !== id));
-    fetch(`/api/brands/${id}`, { method: "DELETE" }).catch(() => {});
+    adminFetch(`/api/brands/${id}`, { method: "DELETE" }).catch(() => {});
   };
 
   // ---- Reviews ----
@@ -512,7 +536,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
   };
   const deleteReview = (id: number) => {
     setReviews((prev) => { const next = prev.filter((x) => x.id !== id); writeCache("reviews", next); return next; });
-    fetch(`/api/reviews/${id}`, { method: "DELETE" }).catch(() => {});
+    adminFetch(`/api/reviews/${id}`, { method: "DELETE" }).catch(() => {});
   };
 
   return (
@@ -521,7 +545,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
       events, artists, featuredEvents, featuredArtists,
       organizers, genres, genreColors, setGenreColor, badges, banners, brands, reviews,
       popupSettings, updatePopupSettings,
-      addEvent, updateEvent, deleteEvent,
+      addEvent, updateEvent, deleteEvent, eventError,
       addArtist, updateArtist, deleteArtist,
       addOrganizer, updateOrganizer, deleteOrganizer,
       addGenre, deleteGenre,

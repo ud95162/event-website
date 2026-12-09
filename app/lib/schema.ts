@@ -86,6 +86,7 @@ async function createAndSeed(): Promise<void> {
   await addColumn("popup", "popup TINYINT(1) DEFAULT 0");
   await addColumn("sponsored", "sponsored TINYINT(1) DEFAULT 0");
   await addColumn("category", "category VARCHAR(60) NULL");
+  await addColumn("details", "details JSON");   // good-to-know info + lineup billing labels
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS artists (
@@ -133,6 +134,7 @@ async function createAndSeed(): Promise<void> {
     if (rows[0].c === 0) await pool.query(`ALTER TABLE artists ADD COLUMN ${ddl}`);
   };
   await addArtistCol("sponsored", "sponsored TINYINT(1) DEFAULT 0");
+  await addArtistCol("details", "details JSON NULL");
   await addArtistCol("bpm", "bpm INT NULL");
   await addArtistCol("social_links", "social_links JSON");
   await addArtistCol("booking_email", "booking_email VARCHAR(255)");
@@ -180,6 +182,14 @@ async function createAndSeed(): Promise<void> {
         await pool.query(`ALTER TABLE organizers ADD COLUMN ${name} ${type}`);
       }
     } catch { /* ignore — column likely already exists */ }
+  }
+
+  // "Verified organizer" tick, switched on in Admin -> Organizers. Idempotent migration.
+  {
+    const [c] = await pool.query<any[]>(
+      "SELECT COUNT(*) AS c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'organizers' AND COLUMN_NAME = 'verified'"
+    );
+    if (c[0].c === 0) await pool.query("ALTER TABLE organizers ADD COLUMN verified TINYINT(1) DEFAULT 0");
   }
 
   await pool.query(`

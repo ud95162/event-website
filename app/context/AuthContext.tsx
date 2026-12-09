@@ -8,14 +8,17 @@ export type AuthUser = {
   username: string;
   role: UserRole;
   orgName?: string;
-  token?: string;     // admin accounts only — signed token sent to endpoints that expose private data   // for organizer accounts — the organizer they manage (scopes analytics/events)
+  token?: string;     // signed token sent with admin-area requests
 };
 
 type AuthContextType = {
   user: AuthUser | null;
-  login: (username: string, password: string) => Promise<boolean>;
+  /** Resolves to null on success, otherwise the message to show. */
+  login: (username: string, password: string) => Promise<string | null>;
   logout: () => void;
 };
+
+const WRONG = "That username or password doesn't look right. Please try again.";
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
@@ -25,27 +28,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const stored = localStorage.getItem("admin_user");
-      if (stored) setUser(JSON.parse(stored));
+      if (!stored) return;
+      const saved: AuthUser = JSON.parse(stored);
+      // A session with no token, or an expired one, can't change anything: ask them to sign in again.
+      const payload = (saved.token ?? "").split(".")[0].replace(/-/g, "+").replace(/_/g, "/");
+      if (payload && JSON.parse(atob(payload)).exp > Date.now()) setUser(saved);
+      else localStorage.removeItem("admin_user");
     } catch {
       // ignore
     }
   }, []);
 
-  // Authenticate server-side: admin (built-in) or an organizer account from the DB.
-  const login = async (username: string, password: string): Promise<boolean> => {
+  // Authenticate server-side: the admin account or an organizer account from the DB.
+  const login = async (username: string, password: string): Promise<string | null> => {
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
       });
-      if (!res.ok) return false;
+      if (res.status === 429) return (await res.json()).error;
+      if (!res.ok) return WRONG;
       const authUser: AuthUser = await res.json();
       setUser(authUser);
       localStorage.setItem("admin_user", JSON.stringify(authUser));
-      return true;
+      return null;
     } catch {
-      return false;
+      return "Couldn't reach the server. Please try again.";
     }
   };
 

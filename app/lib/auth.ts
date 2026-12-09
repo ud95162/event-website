@@ -1,12 +1,16 @@
 import crypto from "crypto";
+import { NextResponse } from "next/server";
 
 // Signed session token, issued by /api/auth/login and checked by endpoints that expose or change
 // private data (contact messages, an organizer's own profile). Stateless:
 // "<base64url payload>.<hmac>", valid for 12 hours.
-// Set AUTH_SECRET on the server; without it a secret is derived from the DB password.
+// Set AUTH_SECRET on the server; without it a random one is made at start-up, so everyone has
+// to sign in again after a restart.
 
 const TTL_MS = 12 * 60 * 60 * 1000;
-const secret = () => process.env.AUTH_SECRET || `${process.env.MYSQL_PASSWORD || "dev"}|events-lk-admin-token`;
+// Kept on globalThis so every route bundle in the process signs with the same fallback.
+const store = globalThis as unknown as { authSecret?: string };
+const secret = () => process.env.AUTH_SECRET || (store.authSecret ??= crypto.randomBytes(32).toString("hex"));
 const sign = (payload: string) => crypto.createHmac("sha256", secret()).update(payload).digest("hex");
 
 export type AuthInfo = { u: string; role: "admin" | "organizer"; oid?: number };
@@ -39,3 +43,10 @@ export function getAuth(req: Request): AuthInfo | null {
 
 /** True when the request carries a valid, unexpired admin token. */
 export const isAdminRequest = (req: Request): boolean => getAuth(req)?.role === "admin";
+
+/** Guard for admin-only handlers: returns the refusal to send, or null when the caller is an admin. */
+export function requireAdmin(req: Request): NextResponse | null {
+  const auth = getAuth(req);
+  if (auth?.role === "admin") return null;
+  return NextResponse.json({ error: auth ? "Forbidden" : "Unauthorized" }, { status: auth ? 403 : 401 });
+}
