@@ -19,7 +19,7 @@ const EMPTY: Omit<Event, "id"> = {
   organizer: "", description: "", lat: 0, lon: 0, tickets: [], status: "Confirmed",
   startTime: "", endDate: "", endTime: "", ageRestriction: "", capacity: null,
   venueType: "", coOrganizers: [], videoTrailer: "", externalLink: "",
-  links: {},
+  links: {}, details: {},
 };
 
 const inputStyle: React.CSSProperties = {
@@ -73,12 +73,20 @@ function EventFormInner() {
   const router = useRouter();
   const { user } = useAuth();
   const searchParams = useSearchParams();
-  const { events, organizers, artists, genres: GENRES, genreColors, badges, addEvent, updateEvent, addBadge } = useAdminData();
+  const { events, organizers, artists, genres: GENRES, genreColors, badges, addEvent, updateEvent, addBadge, eventError } = useAdminData();
 
-  // Event creation/editing is admin-only.
+  // Admins add events for any organizer. An organizer adds events under their own name only, and
+  // the promotion settings (badge, sponsored) are left to the admin.
+  const isOrg = user?.role === "organizer";
+  const home = isOrg ? "/admin/my-events" : "/admin/events";
+  const [orgName, setOrgName] = useState("");
   useEffect(() => {
-    if (user && user.role !== "admin") router.replace("/admin/analytics");
-  }, [user, router]);
+    if (!isOrg || !user?.token) return;
+    fetch("/api/organizers/me", { headers: { Authorization: `Bearer ${user.token}` }, cache: "no-store" })
+      .then(r => (r.ok ? r.json() : null))
+      .then(o => { if (o?.name) setOrgName(o.name); })
+      .catch(() => {});
+  }, [isOrg, user?.token]);
 
   const editId = searchParams.get("id") ? Number(searchParams.get("id")) : null;
   // The full events list isn't loaded on this page, so fetch the one being edited.
@@ -102,9 +110,17 @@ function EventFormInner() {
   useEffect(() => {
     if (editing) setForm({ ...editing });
   }, [editing]);
+  // Someone else's event: back to the list.
+  useEffect(() => {
+    if (isOrg && orgName && editing && editing.organizer !== orgName) router.replace(home);
+  }, [isOrg, orgName, editing, router, home]);
 
   const set = (key: keyof typeof EMPTY, val: unknown) =>
     setForm(prev => ({ ...prev, [key]: val }));
+
+  const details = form.details ?? {};
+  const setDetail = (key: keyof NonNullable<typeof form.details>, val: unknown) =>
+    setForm(prev => ({ ...prev, details: { ...(prev.details ?? {}), [key]: val } }));
 
   const toggleGenre = (g: string) =>
     set("genres", form.genres.includes(g) ? form.genres.filter(x => x !== g) : [...form.genres, g]);
@@ -114,10 +130,10 @@ function EventFormInner() {
     if (saving) return;
     setSaving(true);
     setError("");
-    const data = { ...form };
+    const data = { ...form, ...(isOrg ? { organizer: orgName } : {}) };
     const ok = editing ? await updateEvent({ ...data, id: editing.id }) : await addEvent(data);
     if (ok) {
-      router.push("/admin/events");
+      router.push(home);
     } else {
       setSaving(false);
       setError("Couldn't save — the server didn't respond. Your inputs are safe; please click again to retry.");
@@ -129,10 +145,10 @@ function EventFormInner() {
       {/* Header */}
       <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 32 }}>
         <button
-          onClick={() => router.push("/admin/events")}
+          onClick={() => router.push(home)}
           style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 8, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.6)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
         >
-          <ChevronLeft size={14} /> Back to Events
+          <ChevronLeft size={14} /> {isOrg ? "Back to My Events" : "Back to Events"}
         </button>
         <div>
           <p style={{ fontSize: 10, color: "#E8DCC0", fontWeight: 700, letterSpacing: "0.3em", textTransform: "uppercase", marginBottom: 4 }}>
@@ -162,6 +178,7 @@ function EventFormInner() {
                   {EVENT_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               </Field>
+              {!isOrg && (
               <Field label="Badge">
                 <CreatableSelect
                   value={form.badge ?? ""}
@@ -171,6 +188,8 @@ function EventFormInner() {
                   placeholder="None"
                 />
               </Field>
+              )}
+              {!isOrg && (
               <Field label="Sponsored">
                 <div style={{ ...inputStyle, display: "flex", alignItems: "center" }}>
                   <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer", fontSize: 13, color: "rgba(255,255,255,0.8)" }}>
@@ -179,6 +198,7 @@ function EventFormInner() {
                 </label>
                 </div>
               </Field>
+              )}
               <Field label="Status">
                 <select style={{ ...inputStyle, cursor: "pointer" }} value={form.status ?? ""} onChange={e => set("status", e.target.value)}>
                   <option value="">No status</option>
@@ -225,10 +245,14 @@ function EventFormInner() {
                 <input style={inputStyle} value={form.venue} onChange={e => set("venue", e.target.value)} placeholder="Trillium Rooftop, Colombo 03" />
               </Field>
               <Field label="Organizer">
-                <select style={{ ...inputStyle, cursor: "pointer" }} value={form.organizer} onChange={e => set("organizer", e.target.value)}>
-                  <option value="">Select organizer</option>
-                  {organizers.map(o => <option key={o.id} value={o.name}>{o.name}</option>)}
-                </select>
+                {isOrg ? (
+                  <input style={{ ...inputStyle, color: "rgba(255,255,255,0.45)", background: "rgba(255,255,255,0.02)", cursor: "not-allowed" }} value={orgName} readOnly />
+                ) : (
+                  <select style={{ ...inputStyle, cursor: "pointer" }} value={form.organizer} onChange={e => set("organizer", e.target.value)}>
+                    <option value="">Select organizer</option>
+                    {organizers.map(o => <option key={o.id} value={o.name}>{o.name}</option>)}
+                  </select>
+                )}
               </Field>
               <div style={{ gridColumn: "span 3" }}>
                 <label style={labelStyle}>Lineup</label>
@@ -240,6 +264,25 @@ function EventFormInner() {
                   placeholder="Search artists, or type a name to add a performer without a profile…"
                 />
               </div>
+              {form.lineup.length > 0 && (
+                <div style={{ gridColumn: "span 3" }}>
+                  <label style={labelStyle}>Billing labels (optional, e.g. Headliner, Special guest)</label>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
+                    {form.lineup.map(name => (
+                      <div key={name}>
+                        <label style={{ ...labelStyle, fontSize: 9, marginBottom: 4 }}>{name}</label>
+                        <input
+                          style={inputStyle}
+                          maxLength={18}
+                          value={details.lineupLabels?.[name] ?? ""}
+                          onChange={e => setDetail("lineupLabels", { ...(details.lineupLabels ?? {}), [name]: e.target.value })}
+                          placeholder="No label"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div style={{ gridColumn: "span 3" }}>
                 <label style={labelStyle}>Co-organizers (additional hosts)</label>
                 <LineupSelector
@@ -259,7 +302,7 @@ function EventFormInner() {
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 {(form.tickets ?? []).map((t, i) => (
                   <div key={i} style={{ display: "flex", flexDirection: "column", gap: 8, padding: 12, borderRadius: 10, background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.07)" }}>
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 40px", gap: 10, alignItems: "center" }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 150px 40px", gap: 10, alignItems: "center" }}>
                       <input
                         style={inputStyle}
                         value={t.name}
@@ -276,6 +319,17 @@ function EventFormInner() {
                           placeholder="5,000"
                         />
                       </div>
+                      <select
+                        aria-label="Availability"
+                        style={{ ...inputStyle, cursor: "pointer" }}
+                        value={t.status ?? ""}
+                        onChange={e => set("tickets", (form.tickets ?? []).map((x, xi) => xi === i ? { ...x, status: e.target.value } : x))}
+                      >
+                        <option value="">Available</option>
+                        <option value="limited">Limited</option>
+                        <option value="few">Few left</option>
+                        <option value="sold">Sold out</option>
+                      </select>
                       <button
                         type="button"
                         onClick={() => set("tickets", (form.tickets ?? []).filter((_, xi) => xi !== i))}
@@ -442,6 +496,38 @@ function EventFormInner() {
             </div>
           </section>
 
+          {/* GOOD TO KNOW */}
+          <section style={{ background: "#0d0d0d", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 12, padding: 24 }}>
+            <p style={sectionHeadStyle}>Good to Know</p>
+            <p style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginBottom: 14 }}>
+              Shown as cards on the event page. Leave a field empty to hide its card. The age card uses Age Restriction above.
+            </p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}>
+              <Field label="Doors Open">
+                <input type="time" style={{ ...inputStyle, colorScheme: "dark" }} value={details.doorsOpen ?? ""} onChange={e => setDetail("doorsOpen", e.target.value)} />
+              </Field>
+              <Field label="Last Entry">
+                <input type="time" style={{ ...inputStyle, colorScheme: "dark" }} value={details.lastEntry ?? ""} onChange={e => setDetail("lastEntry", e.target.value)} />
+              </Field>
+              <Field label="Re-entry">
+                <select style={{ ...inputStyle, cursor: "pointer" }} value={details.reEntry ?? ""} onChange={e => setDetail("reEntry", e.target.value)}>
+                  <option value="">Not specified</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+              </Field>
+              <Field label="Re-entry Note">
+                <input style={inputStyle} value={details.reEntryNote ?? ""} onChange={e => setDetail("reEntryNote", e.target.value)} placeholder="e.g. Re-entry allowed until 20:00" />
+              </Field>
+              <Field label="Dress Code">
+                <input style={inputStyle} maxLength={24} value={details.dressCode ?? ""} onChange={e => setDetail("dressCode", e.target.value)} placeholder="e.g. Smart casual" />
+              </Field>
+              <Field label="Dress Code Note">
+                <input style={inputStyle} value={details.dressNote ?? ""} onChange={e => setDetail("dressNote", e.target.value)} placeholder="e.g. No shorts or slippers" />
+              </Field>
+            </div>
+          </section>
+
           {/* LOCATION COORDS */}
           <section style={{ background: "#0d0d0d", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 12, padding: 24 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid rgba(232,220,192,0.2)", paddingBottom: 8, marginBottom: 16 }}>
@@ -493,9 +579,9 @@ function EventFormInner() {
         </div>
 
         {/* Error message */}
-        {error && (
+        {(eventError || error) && (
           <div style={{ marginTop: 20, padding: "12px 16px", borderRadius: 8, background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", color: "#f87171", fontSize: 13 }}>
-            {error}
+            {eventError || error}
           </div>
         )}
 
@@ -503,7 +589,7 @@ function EventFormInner() {
         <div style={{ display: "flex", gap: 12, marginTop: 24, justifyContent: "flex-end" }}>
           <button
             type="button"
-            onClick={() => router.push("/admin/events")}
+            onClick={() => router.push(home)}
             style={{ padding: "11px 24px", borderRadius: 8, background: "transparent", border: "1px solid rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.5)", fontSize: 13, fontWeight: 700, cursor: "pointer" }}
           >
             Cancel

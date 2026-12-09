@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { TALENT_CATEGORIES } from "../../../lib/talent";
+import { TALENT_CATEGORIES, talentCategory } from "../../../lib/talent";
+import { voice } from "../../../artists/[slug]/parts/shared";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { useAuth } from "../../../context/AuthContext";
@@ -19,7 +20,7 @@ const EMPTY: Omit<Artist, "id"> = {
   city: "", touringRegion: "",
   soundcloudUrl: "", spotifyUrl: "", beatportUrl: "",
   socialLinks: [], bookingEmail: "", bookingPhone: "", level: "", rating: 0,
-  artistType: "solo", members: [],
+  artistType: "solo", members: [], details: {},
 };
 
 const inputStyle: React.CSSProperties = {
@@ -109,6 +110,7 @@ function ArtistFormInner() {
         sponsored: !!editing.sponsored,
         artistType: editing.artistType ?? "solo",
         members: editing.members ?? [],
+        details: editing.details ?? {},
       });
     }
   }, [editing]);
@@ -117,6 +119,15 @@ function ArtistFormInner() {
     setForm(prev => ({ ...prev, [key]: val }));
 
   const isBand = (form.artistType ?? "solo") === "band";
+
+  // Extra fields for the public profile page.
+  const details = form.details ?? {};
+  const setDetail = (key: keyof NonNullable<Artist["details"]>, val: unknown) =>
+    setForm(prev => ({ ...prev, details: { ...prev.details, [key]: val } }));
+  const speaker = talentCategory(form.role) === "Speakers & Experts";
+  const tileLabels = voice({ ...form, id: 0 }).tiles;
+  const setTile = (i: number, patch: Partial<{ value: string; note: string }>) =>
+    setDetail("booking", tileLabels.map((_, n) => ({ value: "", note: "", ...details.booking?.[n], ...(n === i ? patch : {}) })));
   const members = form.members ?? [];
   const addMember = () => set("members", [...members, { name: "", image: "", instrument: "", bio: "" }]);
   const updateMember = (i: number, patch: Partial<{ name: string; image: string; instrument: string; bio: string }>) =>
@@ -317,6 +328,55 @@ function ArtistFormInner() {
                 <input type="number" style={inputStyle} value={form.bpm ?? ""} onChange={e => set("bpm", e.target.value ? Number(e.target.value) : null)} placeholder="128" />
               </div>
             )}
+          </section>
+
+          {/* PROFILE PAGE */}
+          <section style={{ background: "#0d0d0d", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 12, padding: 24 }}>
+            <p style={sectionHeadStyle}>Profile Page</p>
+            <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer", fontSize: 13, color: "rgba(255,255,255,0.8)", marginBottom: 16 }}>
+              <input type="checkbox" checked={!!details.verified} onChange={e => setDetail("verified", e.target.checked)} style={{ width: 16, height: 16, accentColor: "#E8DCC0", cursor: "pointer" }} />
+              Verified talent (shows the verified badge and note)
+            </label>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}>
+              <div>
+                <label style={labelStyle}>Video URL (YouTube, Vimeo, Instagram or video file)</label>
+                <input style={inputStyle} value={details.videoUrl ?? ""} onChange={e => setDetail("videoUrl", e.target.value)} placeholder="https://youtube.com/…" />
+              </div>
+              <div>
+                <label style={labelStyle}>Line beside the role</label>
+                <input style={inputStyle} value={details.headline ?? ""} onChange={e => setDetail("headline", e.target.value)} placeholder="e.g. Performance coach" />
+              </div>
+              <div>
+                <label style={labelStyle}>Extra tag</label>
+                <input style={inputStyle} value={details.originTag ?? ""} onChange={e => setDetail("originTag", e.target.value)} placeholder="e.g. International" />
+              </div>
+              <div>
+                <label style={labelStyle}>Label on the photo</label>
+                <input style={inputStyle} value={details.mediaBadge ?? ""} onChange={e => setDetail("mediaBadge", e.target.value)} placeholder="e.g. Keynote · 2,000+ audience" />
+              </div>
+              <div>
+                <label style={labelStyle}>Active since (year)</label>
+                <input style={inputStyle} value={details.activeSince ?? ""} onChange={e => setDetail("activeSince", e.target.value)} placeholder="e.g. 2012" />
+              </div>
+              <div>
+                <label style={labelStyle}>Languages (comma-separated)</label>
+                <input style={inputStyle} value={details.languages ?? ""} onChange={e => setDetail("languages", e.target.value)} placeholder="English, Sinhala" />
+              </div>
+              <div>
+                <label style={labelStyle}>Press / speaker kit link</label>
+                <input style={inputStyle} value={details.pressKitUrl ?? ""} onChange={e => setDetail("pressKitUrl", e.target.value)} placeholder="https://…" />
+              </div>
+            </div>
+            <p style={{ ...labelStyle, marginTop: 20 }}>{speaker ? "Speaking" : "Booking"} at a glance (empty boxes are hidden)</p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {tileLabels.map((label, i) => (
+                <div key={label} style={{ display: "grid", gridTemplateColumns: "140px 1fr 1.5fr", gap: 10, alignItems: "center" }}>
+                  <span style={{ fontSize: 12, color: "rgba(255,255,255,0.6)" }}>{label}</span>
+                  <input style={inputStyle} value={details.booking?.[i]?.value ?? ""} onChange={e => setTile(i, { value: e.target.value })} placeholder="Short answer" />
+                  <input style={inputStyle} value={details.booking?.[i]?.note ?? ""} onChange={e => setTile(i, { note: e.target.value })} placeholder="Extra detail" />
+                </div>
+              ))}
+            </div>
           </section>
 
           {/* STREAMING */}

@@ -3,6 +3,7 @@ import { getPool } from "../../lib/db";
 import { imgMarker } from "../../lib/select";
 import { ensureSchema } from "../../lib/schema";
 import { imgUrl } from "../../lib/images";
+import { requireAdmin } from "../../lib/auth";
 
 export async function GET() {
   await ensureSchema();
@@ -15,6 +16,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const denied = requireAdmin(req);
+  if (denied) return denied;
   await ensureSchema();
   const pool = getPool();
   const { name, logo } = await req.json();

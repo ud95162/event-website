@@ -40,10 +40,10 @@ function cacheSet(key: string, val: { buf: Buffer; type: string }) {
 const wantsJpeg = (sp: URLSearchParams) => sp.get("fmt") === "jpg";
 // ?og=1 crops to the 1200x630 link-preview shape (cover-fit, keeping the most interesting part).
 const wantsOg = (sp: URLSearchParams) => sp.get("og") === "1";
-const resizeFor = (img: sharp.Sharp, width: number, og: boolean) =>
+const resizeFor = (img: ReturnType<typeof sharp>, width: number, og: boolean) =>
   og ? img.resize({ width: 1200, height: 630, fit: "cover", position: "attention" })
      : img.resize({ width, withoutEnlargement: true });
-const encode = (img: sharp.Sharp, jpeg: boolean) =>
+const encode = (img: ReturnType<typeof sharp>, jpeg: boolean) =>
   jpeg ? img.flatten({ background: "#0F1116" }).jpeg({ quality: 74, mozjpeg: true })
        : img.webp({ quality: 82 });
 

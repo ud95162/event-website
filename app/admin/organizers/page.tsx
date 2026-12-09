@@ -22,8 +22,8 @@ const labelStyle: React.CSSProperties = {
   textTransform: "uppercase", marginBottom: 6,
 };
 
-type FormState = { name: string; logo: string; description: string; banner: string; email: string; phone: string; username: string; password: string };
-const EMPTY: FormState = { name: "", logo: "", description: "", banner: "", email: "", phone: "", username: "", password: "" };
+type FormState = { name: string; logo: string; description: string; banner: string; email: string; phone: string; username: string; password: string; verified: boolean };
+const EMPTY: FormState = { name: "", logo: "", description: "", banner: "", email: "", phone: "", username: "", password: "", verified: false };
 
 export default function OrganizersAdminPage() {
   const { user } = useAuth();
@@ -51,7 +51,7 @@ export default function OrganizersAdminPage() {
           .some(v => (v ?? "").toLowerCase().includes(q)))
     : allOrganizers;
 
-  const set = (key: keyof FormState, val: string) =>
+  const set = (key: keyof FormState, val: string | boolean) =>
     setForm(prev => ({ ...prev, [key]: val }));
 
   const openAdd = () => {
@@ -73,6 +73,7 @@ export default function OrganizersAdminPage() {
       phone: o.phone ?? "",
       username: o.username ?? "",
       password: "",
+      verified: !!o.verified,
     });
     setShowForm(true);
   };
@@ -98,8 +99,10 @@ export default function OrganizersAdminPage() {
       banner: form.banner || undefined,
       email: form.email || undefined,
       phone: form.phone || undefined,
-      username: form.username.trim() || undefined,
+      // "" removes a login; leaving it out keeps what is saved.
+      username: form.username.trim() || (allOrganizers.find(o => o.id === editingId)?.username ? "" : undefined),
       password: form.password || undefined,
+      verified: form.verified,
     };
     const ok = editingId != null
       ? await updateOrganizer({ id: editingId, ...payload })
@@ -216,6 +219,10 @@ export default function OrganizersAdminPage() {
                   autoComplete="new-password"
                 />
               </div>
+              <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer", fontSize: 13, color: "rgba(255,255,255,0.8)", alignSelf: "center" }}>
+                <input type="checkbox" checked={form.verified} onChange={e => set("verified", e.target.checked)} style={{ width: 16, height: 16, accentColor: "#E8DCC0", cursor: "pointer" }} />
+                Verified organizer (blue tick on event pages)
+              </label>
             </div>
           </div>
 

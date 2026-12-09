@@ -10,7 +10,21 @@ export type BandMember = {
   bio:        string;
 };
 
+/** Extra fields shown on the redesigned talent profile. All optional. */
+export type TalentDetails = {
+  verified?:    boolean;
+  videoUrl?:    string;   // YouTube / Vimeo / Instagram / video file for the profile picture area
+  headline?:    string;   // second line under the name, beside the role ("Performance coach")
+  originTag?:   string;   // extra chip, e.g. "International"
+  mediaBadge?:  string;   // label on the photo, e.g. "Keynote · 2,000+ audience"
+  activeSince?: string;   // year, e.g. "2012"
+  languages?:   string;   // comma separated
+  pressKitUrl?: string;
+  booking?:     { value: string; note: string }[];   // the four "at a glance" tiles, in order
+};
+
 export type Artist = {
+  details?:        TalentDetails;
   id:              number;
   sponsored?:      boolean;  // shows a "Sponsored" tag wherever the artist appears
   createdAt?:      string;   // when the entry was added (ISO)

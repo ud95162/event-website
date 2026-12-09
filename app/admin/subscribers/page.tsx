@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../context/AuthContext";
 import { Trash2, X, Check, Mail, Download } from "lucide-react";
+import { adminFetch } from "../../lib/adminFetch";
 
 type Subscriber = { id: number; email: string; createdAt: string };
 
@@ -21,7 +22,7 @@ export default function SubscribersAdminPage() {
 
   const load = useCallback(() => {
     setLoading(true);
-    fetch("/api/subscribers")
+    adminFetch("/api/subscribers")
       .then(r => (r.ok ? r.json() : []))
       .then(d => setSubs(Array.isArray(d) ? d : []))
       .catch(() => {})
@@ -33,7 +34,7 @@ export default function SubscribersAdminPage() {
   const remove = (id: number) => {
     setSubs(prev => prev.filter(s => s.id !== id));
     setConfirmDelete(null);
-    fetch(`/api/subscribers/${id}`, { method: "DELETE" }).catch(() => {});
+    adminFetch(`/api/subscribers/${id}`, { method: "DELETE" }).catch(() => {});
   };
 
   const exportCsv = () => {

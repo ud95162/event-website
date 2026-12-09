@@ -27,7 +27,7 @@ const note = (ok: boolean): React.CSSProperties => ({
 });
 
 // The signed-in organizer's own profile: view/edit details and change password.
-type OrgRecord = { id: number; name: string; username?: string; logo?: string | null; banner?: string | null; description?: string | null; email?: string | null; phone?: string | null };
+type OrgRecord = { id: number; name: string; username?: string; logo?: string | null; banner?: string | null; description?: string | null; email?: string | null; phone?: string | null; verified?: boolean };
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -118,8 +118,8 @@ export default function ProfilePage() {
     try {
       const res = await fetch("/api/organizers/password", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: user.username, currentPassword: currentPw, newPassword: newPw }),
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ currentPassword: currentPw, newPassword: newPw }),
       });
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
@@ -194,13 +194,19 @@ export default function ProfilePage() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 20 }}>
               <div>
                 <label style={labelStyle}>Contact Email</label>
-                <input type="email" style={inputStyle} value={email} onChange={e => setEmail(e.target.value)} placeholder="bookings@organizer.com" />
+                <input type="email" style={org.verified ? inputStyle : readOnlyStyle} value={email} onChange={e => setEmail(e.target.value)} placeholder="bookings@organizer.com" disabled={!org.verified} />
               </div>
               <div>
                 <label style={labelStyle}>Phone Number</label>
-                <input type="tel" style={inputStyle} value={phone} onChange={e => setPhone(e.target.value)} placeholder="+94 77 123 4567" />
+                <input type="tel" style={org.verified ? inputStyle : readOnlyStyle} value={phone} onChange={e => setPhone(e.target.value)} placeholder="+94 77 123 4567" disabled={!org.verified} />
               </div>
             </div>
+
+            {!org.verified && (
+              <p style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: -8, marginBottom: 20 }}>
+                <Lock size={11} /> Only verified organizers can change their email and phone number. Contact the DiscoverEvents.lk team to get verified.
+              </p>
+            )}
 
             {detailsMsg && <div style={note(detailsMsg.ok)}>{detailsMsg.text}</div>}
 

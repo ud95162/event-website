@@ -2,6 +2,18 @@ export type TicketType = {
   name:  string;   // e.g. "General", "VIP", "Early Bird"
   price: string;   // e.g. "LKR 3,000"
   desc?: string;   // short description of what's included (e.g. "VIP lounge access")
+  status?: "" | "limited" | "few" | "sold";   // availability shown next to the price ("" = available)
+};
+
+// Extra info for the event page: the "Good to know" cards and lineup billing labels.
+export type EventDetails = {
+  doorsOpen?:    string;   // "17:30"
+  lastEntry?:    string;   // "01:00"
+  reEntry?:      "" | "yes" | "no";
+  reEntryNote?:  string;
+  dressCode?:    string;   // "Casual"
+  dressNote?:    string;
+  lineupLabels?: Record<string, string>;   // performer name -> "Headliner" etc.
 };
 
 export type Event = {
@@ -44,6 +56,7 @@ export type Event = {
     facebook?:  string;
     tiktok?:    string;
   };
+  details?:        EventDetails;
   featured?:       boolean;  // shown in the home "Featured Events" carousel
   popup?:          boolean;  // shown in the home "This Week" popup (admin-selected)
 };

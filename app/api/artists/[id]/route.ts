@@ -4,6 +4,7 @@ import { cols } from "../../../lib/select";
 import { ensureSchema } from "../../../lib/schema";
 import { mapArtistRow } from "../../../lib/mappers";
 import { keepImg, keepImgParams } from "../../../lib/images";
+import { requireAdmin } from "../../../lib/auth";
 
 export async function GET(
   _req: NextRequest,
@@ -24,6 +25,8 @@ export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = requireAdmin(req);
+  if (denied) return denied;
   await ensureSchema();
   const { id } = await params;
   const pool = getPool();
@@ -34,7 +37,7 @@ export async function PUT(
        genres=?, sub_genres=?, bpm_min=?, bpm_max=?, is_dj=?, city=?, touring_region=?,
        soundcloud_url=?, spotify_url=?, beatport_url=?, instagram_url=?, tiktok_url=?,
        youtube_url=?, booking_contact=?, similar_artists=?, rating=?,
-       bpm=?, social_links=?, booking_email=?, booking_phone=?, level=?, featured=?, sponsored=?, artist_type=?, members=?
+       bpm=?, social_links=?, booking_email=?, booking_phone=?, level=?, featured=?, sponsored=?, artist_type=?, members=?, details=COALESCE(?, details)
      WHERE id=?`,
     [
       a.name, a.stageName ?? null, a.realName ?? null, a.role,
@@ -48,7 +51,7 @@ export async function PUT(
       a.rating ?? null,
       a.bpm ?? null, JSON.stringify(a.socialLinks ?? []),
       a.bookingEmail ?? null, a.bookingPhone ?? null, a.level ?? null, a.featured ? 1 : 0, a.sponsored ? 1 : 0,
-      a.artistType ?? null, JSON.stringify(a.members ?? []), id,
+      a.artistType ?? null, JSON.stringify(a.members ?? []), a.details ? JSON.stringify(a.details) : null, id,
     ]
   );
   const [rows] = await pool.query<any[]>(`SELECT ${await cols("artists")} FROM artists WHERE id = ?`, [id]);
@@ -57,9 +60,11 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = requireAdmin(req);
+  if (denied) return denied;
   await ensureSchema();
   const { id } = await params;
   const pool = getPool();

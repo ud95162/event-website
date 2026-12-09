@@ -61,10 +61,15 @@ export default function Home() {
   useIsomorphicLayoutEffect(() => {
     if (hasPreloaderShown()) {
       setPreloaderPhase("gone");
-    } else {
-      markPreloaderShown(); // mark immediately so any navigation away skips preloader
-      setPreloaderPhase("idle");
+      return;
     }
+    setPreloaderPhase("idle");
+    // Mark it shown a moment later, not at once: React's development re-run of this effect would
+    // otherwise see the flag the first run just set and wrongly skip the loading screen. The timer
+    // is cancelled by that re-run's cleanup; in production it fires right away, so a client-side
+    // navigation away and back still skips the preloader.
+    const id = setTimeout(markPreloaderShown, 0);
+    return () => clearTimeout(id);
   }, []);
 
   return (

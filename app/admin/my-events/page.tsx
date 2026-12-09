@@ -7,7 +7,8 @@ import { useAuth } from "../../context/AuthContext";
 import { Event } from "../../context/AdminDataContext";
 import { eventSlug } from "../../lib/slug";
 import { statusColor } from "../../data/events";
-import { Search, Calendar, MapPin, ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-react";
+import { adminFetch } from "../../lib/adminFetch";
+import { Search, Calendar, MapPin, ChevronLeft, ChevronRight, ExternalLink, X, Plus, Pencil, Trash2, Check } from "lucide-react";
 
 const PER_PAGE_OPTIONS = [10, 25, 50];
 
@@ -17,20 +18,29 @@ const selectStyle: React.CSSProperties = {
   color: "#fff", fontSize: 13, outline: "none", cursor: "pointer", fontFamily: "inherit",
 };
 
-// Read-only list of the events published by the signed-in organizer.
+// The events published by the signed-in organizer: add, edit and delete them here.
+// Organizers who aren't verified can have up to `eventLimit` events.
 export default function MyEventsPage() {
   const router = useRouter();
   const { user } = useAuth();
   // The organizer's current name comes from the server (their record may have been renamed since
   // they signed in); the session's copy is only the fallback.
   const [freshName, setFreshName] = useState("");
-  useEffect(() => {
+  const [usage, setUsage] = useState<{ count: number; limit: number | null }>({ count: 0, limit: null });
+  const loadMe = useCallback(() => {
     if (!user?.token) return;
     fetch("/api/organizers/me", { headers: { Authorization: `Bearer ${user.token}` }, cache: "no-store" })
       .then(r => (r.ok ? r.json() : null))
-      .then(o => { if (o?.name) setFreshName(o.name); })
+      .then(o => {
+        if (!o) return;
+        if (o.name) setFreshName(o.name);
+        setUsage({ count: o.eventCount ?? 0, limit: o.eventLimit ?? null });
+      })
       .catch(() => {});
   }, [user?.token]);
+  useEffect(() => { loadMe(); }, [loadMe]);
+  const atLimit = usage.limit != null && usage.count >= usage.limit;
+  const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
   const orgName = freshName || user?.orgName || "";
 
   // Admins manage events from the Events page.
@@ -70,6 +80,13 @@ export default function MyEventsPage() {
   }, [orgName, page, perPage, debounced]);
   useEffect(() => { load(); }, [load]);
 
+  const remove = async (id: number) => {
+    setConfirmDelete(null);
+    try { await adminFetch(`/api/events/${id}`, { method: "DELETE" }); } catch { /* the reload below shows what is left */ }
+    load();
+    loadMe();
+  };
+
   if (user?.role !== "organizer") return null;
 
   const { events, total, totalPages } = data;
@@ -81,6 +98,26 @@ export default function MyEventsPage() {
         <p style={{ fontSize: 10, color: "#E8DCC0", fontWeight: 700, letterSpacing: "0.3em", textTransform: "uppercase", marginBottom: 6 }}>{orgName}</p>
         <h1 style={{ fontSize: 24, fontWeight: 900, color: "#fff", textTransform: "uppercase", letterSpacing: "0.04em" }}>My Events</h1>
         <p style={{ fontSize: 13, color: "rgba(255,255,255,0.35)", marginTop: 6 }}>Events published under your organizer account.</p>
+      </div>
+
+      {/* Add an event, and how many of the free events are used */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginBottom: 20 }}>
+        <div style={{ fontSize: 12, color: atLimit ? "#f87171" : "rgba(255,255,255,0.45)", maxWidth: 560, lineHeight: 1.5 }}>
+          {usage.limit == null
+            ? "Verified organizer: you can publish as many events as you like."
+            : atLimit
+              ? `You've used all ${usage.limit} events. Contact the DiscoverEvents.lk team to get verified and publish more.`
+              : `${usage.count} of ${usage.limit} events used. Verified organizers can publish any number of events.`}
+        </div>
+        {atLimit ? (
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "10px 18px", borderRadius: 8, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.3)", fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", cursor: "not-allowed" }}>
+            <Plus size={14} /> Add event
+          </span>
+        ) : (
+          <Link href="/admin/events/new" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "10px 18px", borderRadius: 8, background: "#2B2E36", border: "1px solid rgba(255,255,255,0.18)", color: "#fff", fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", textDecoration: "none" }}>
+            <Plus size={14} /> Add event
+          </Link>
+        )}
       </div>
 
       {/* Toolbar */}
@@ -109,14 +146,14 @@ export default function MyEventsPage() {
       {/* List */}
       {events.length === 0 ? (
         <div style={{ padding: "40px 16px", textAlign: "center", color: "rgba(255,255,255,0.25)", background: "#0d0d0d", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 12 }}>
-          {loading ? "Loading events…" : debounced ? "No events match your search." : "You haven't published any events yet."}
+          {loading ? "Loading events…" : debounced ? "No events match your search." : "You haven't published any events yet. Use Add event to publish your first one."}
         </div>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 16 }}>
           {events.map(ev => (
             <div key={ev.id} style={{ background: "#0d0d0d", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 12, overflow: "hidden", display: "flex", flexDirection: "column" }}>
               <div style={{ position: "relative", height: 140 }}>
-                <img src={ev.image} alt={ev.title} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                {ev.image && <img src={ev.image} alt={ev.title} style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
                 <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(13,13,13,0.9) 0%, transparent 60%)" }} />
                 {ev.badge && (
                   <span style={{ position: "absolute", top: 8, left: 8, fontSize: 8, fontWeight: 800, letterSpacing: "0.15em", textTransform: "uppercase", padding: "3px 8px", borderRadius: 999, background: "rgba(232,220,192,0.9)", color: "#000" }}>{ev.badge}</span>
@@ -144,6 +181,22 @@ export default function MyEventsPage() {
                 >
                   <ExternalLink size={12} /> View on site
                 </Link>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <Link
+                    href={`/admin/events/new?id=${ev.id}`}
+                    style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, height: 32, borderRadius: 6, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.7)", fontSize: 11, fontWeight: 700, textDecoration: "none", letterSpacing: "0.05em" }}
+                  >
+                    <Pencil size={12} /> Edit
+                  </Link>
+                  {confirmDelete === ev.id ? (
+                    <>
+                      <button onClick={() => remove(ev.id)} aria-label="Confirm delete" style={{ width: 40, height: 32, borderRadius: 6, background: "rgba(239,68,68,0.15)", border: "1px solid rgba(239,68,68,0.3)", color: "#ef4444", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><Check size={13} /></button>
+                      <button onClick={() => setConfirmDelete(null)} aria-label="Cancel delete" style={{ width: 40, height: 32, borderRadius: 6, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.4)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><X size={13} /></button>
+                    </>
+                  ) : (
+                    <button onClick={() => setConfirmDelete(ev.id)} aria-label="Delete event" style={{ width: 40, height: 32, borderRadius: 6, background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.2)", color: "#ef4444", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><Trash2 size={13} /></button>
+                  )}
+                </div>
               </div>
             </div>
           ))}

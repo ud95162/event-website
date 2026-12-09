@@ -43,6 +43,7 @@ export function mapEventRow(r: any) {
     videoTrailer: r.video_trailer ?? "",
     externalLink: r.external_link ?? "",
     links: parseJson(r.links, {}),
+    details: parseJson(r.details, {}),
     featured: !!r.featured,
     popup: !!r.popup,
     sponsored: !!r.sponsored,
@@ -87,6 +88,7 @@ export function mapArtistRow(r: any) {
     sponsored: !!r.sponsored,
     artistType: r.artist_type ?? undefined,
     members: parseJson(r.members, []),
+    details: parseJson(r.details, {}),
     createdAt: toIso(r.created_at),
     updatedAt: toIso(r.updated_at),
   };

@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPool } from "../../lib/db";
 import { ensureSchema } from "../../lib/schema";
+import { requireAdmin } from "../../lib/auth";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Admin: list all subscribers (newest first).
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const denied = requireAdmin(req);
+  if (denied) return denied;
   await ensureSchema();
   const pool = getPool();
   const [rows] = await pool.query<any[]>("SELECT id, email, created_at AS createdAt FROM subscribers ORDER BY id DESC");

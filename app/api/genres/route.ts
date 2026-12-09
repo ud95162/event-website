@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getPool } from "../../lib/db";
 import { ensureSchema } from "../../lib/schema";
 import { isHexColor } from "../../lib/genres";
+import { requireAdmin } from "../../lib/auth";
 
 // {lowercaseName: "#RRGGBB"} for every genre that has a colour.
 async function colorMap(): Promise<Record<string, string>> {
@@ -20,6 +21,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const denied = requireAdmin(req);
+  if (denied) return denied;
   await ensureSchema();
   const pool = getPool();
   const { name } = await req.json();
@@ -30,6 +33,8 @@ export async function POST(req: NextRequest) {
 
 // PUT { name, color } — sets a genre's colour; an empty colour clears it.
 export async function PUT(req: NextRequest) {
+  const denied = requireAdmin(req);
+  if (denied) return denied;
   await ensureSchema();
   const { name, color } = await req.json().catch(() => ({}));
   if (!name) return NextResponse.json({ error: "Name required" }, { status: 400 });
@@ -39,6 +44,8 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const denied = requireAdmin(req);
+  if (denied) return denied;
   await ensureSchema();
   const pool = getPool();
   const url = new URL(req.url);
