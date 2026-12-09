@@ -210,8 +210,8 @@ export function Suggested({ n, words, talent, events }: { n: string; words: Voic
         {events.length > 0 && (
           <>
             {talent.length > 0
-              ? <div className="shead2"><h2 className="rv">More events like this</h2><More href="/events">All events</More></div>
-              : <Head n={n} label="You might also like" title="More events like this"><More href="/events">All events</More></Head>}
+              ? <div className="shead2"><h2 className="rv">Events with similar talent</h2><More href="/events">All events</More></div>
+              : <Head n={n} label="You might also like" title="Events with similar talent"><More href="/events">All events</More></Head>}
             <div className="egrid">
               {events.map(ev => {
                 const d = dateParts(ev.date);
