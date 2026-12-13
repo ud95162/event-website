@@ -638,7 +638,9 @@
 .evx img{max-width:100%}
 /* size the ticket to the screen below the site header */
 @media (min-width:860px){
-  .evx .tx-stage{--th:clamp(500px,calc(100svh - var(--nav-h,64px) - 54px),780px)!important}
+  /* leave clear space above and below the ticket, so it doesn't crowd the header or the screen edge */
+  .evx .tx-stage{--th:clamp(500px,calc(100svh - var(--nav-h,64px) - 112px),760px)!important}
+  .evx .tx-stage .crumbs{padding:20px 0 14px!important}
 }
 /* grow instead of clipping when an event has more to show */
 .evx .tx{height:auto;min-height:var(--th)}

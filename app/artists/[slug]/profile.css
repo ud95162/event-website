@@ -401,7 +401,6 @@
   .tlx .gig4 .gmeta span{font-size:10px;padding:0 8px}
   .tlx .gig4 .gcard .with{display:none!important}
 }
-.tlx .nm2{font-size:clamp(46px,min(6.6vw,10.5svh),112px)!important;line-height:.88}
 .tlx .mbadge{position:absolute;left:12px;bottom:12px;z-index:2;display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:999px;background:rgba(15,17,22,.8);border:1px solid rgba(255,255,255,.14);font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
 .tlx .mbadge i{width:6px;height:6px;border-radius:50%;background:var(--cream)}
 .tlx .spk .sp{animation:tlx-sway2 2.4s ease-in-out infinite;transform-origin:120px 112px}
@@ -469,7 +468,18 @@
 .tlx .idx{color:rgba(255,255,255,.3);letter-spacing:.4em;font-size:10px}
 .tlx .idx b{color:var(--cream)!important}
 .tlx .name{letter-spacing:-.02em!important;text-transform:uppercase}
-.tlx .name.long{font-size:clamp(34px,min(4vw,6.4svh),60px)!important}
+/* One name size for every talent. It follows the width of the details column, and only drops further
+   when a single word (--word = its letter count) is too long to fit on one line. */
+.tlx .name{font-size:min(clamp(48px,min(18cqw,12.5svh),82px),calc(128cqw / var(--word,8)))!important;line-height:.9}
+/* Every profile card is the same height, however much has been filled in. */
+@media (min-width:860px){
+  /* same clear space above and below as the event ticket */
+  .tlx .stage{--th:clamp(500px,calc(100svh - var(--nav-h,64px) - 112px),740px)!important}
+  .tlx .stage .crumbs{padding:20px 0 14px!important}
+  .tlx .pc{min-height:var(--th)}
+  .tlx .main{gap:14px;padding-top:24px;padding-bottom:24px}
+  .tlx .bio{-webkit-line-clamp:2}
+}
 .tlx .pc,.tlx .stub,.tlx .gcard,.tlx .notify,.tlx .bt,.tlx .enq,.tlx .pcx{background:var(--card)!important}
 .tlx .facts,.tlx .ab,.tlx .nx,.tlx .cd,.tlx .ev3,.tlx .none{background:rgba(255,255,255,.03)!important;border-color:var(--card-line)!important}
 .tlx .gcard,.tlx .notify,.tlx .bt,.tlx .enq,.tlx .pcx,.tlx .ev3{border:1px solid var(--card-line);border-radius:16px}
@@ -504,3 +514,18 @@
 .tlx .disc{gap:14px!important}
 .tlx .disc .tgrid+.shead2{margin-top:calc(var(--sec-gap) - 14px)}
 .tlx .disc .shead{margin-bottom:clamp(-2px,calc(2.4svh - 14px),8px)}
+
+/* Short desktop screens (laptops): tighten the card so it fits between the header and the screen edge. */
+@media (min-width:860px) and (max-height:860px){
+  .tlx .name{font-size:min(clamp(48px,min(18cqw,10svh),82px),calc(128cqw / var(--word,8)))!important}
+  .tlx .main{gap:10px;padding-top:16px;padding-bottom:16px}
+  .tlx .bio{-webkit-line-clamp:1}
+  .tlx .facts>div{padding-top:8px;padding-bottom:8px}
+  .tlx .ab{height:42px}
+  .tlx .stub{gap:8px;padding-top:16px;padding-bottom:16px}
+  .tlx .nx .im{max-height:14svh}
+  .tlx .nx .bd{padding:8px 12px 10px}
+  .tlx .cd{padding:6px}
+  .tlx .stub .btn{height:40px}
+  .tlx .socrow a{height:36px}
+}
