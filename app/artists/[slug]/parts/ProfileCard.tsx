@@ -105,7 +105,7 @@ export default function ProfileCard({ artist, words, next, followers, following,
             {words.speaker ? <SpeakerFigure /> : words.dj ? <DjFigure /> : null}
           </div>
 
-          <h1 className={`name ${lines.length > 1 ? "nm2" : ""} ${name.length > 18 ? "long" : ""}`} aria-label={name}>
+          <h1 className="name" style={{ "--word": Math.max(...name.split(/\s+/).map(w => w.length)) } as React.CSSProperties} aria-label={name}>
             {lines.map((line, i) => <span className="m" key={i}><span style={delay(0.2 + i * 0.1)}>{line}</span>{" "}</span>)}
           </h1>
 
