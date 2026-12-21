@@ -1,5 +1,6 @@
 "use client";
 
+import { watchOnScreen } from "./onScreen";
 import { useEffect, useState, type RefObject } from "react";
 
 /**
@@ -50,7 +51,9 @@ export function useAutoRoll(ref: RefObject<HTMLDivElement | null>, period: numbe
     el.addEventListener("wheel", onUser, { passive: true });
     el.parentElement?.addEventListener("click", onUser);
 
+    const screen = watchOnScreen(el);
     const step = () => {
+      if (!screen.visible) { raf = requestAnimationFrame(step); return; }
       if (hover || performance.now() < pausedUntil) {
         pos = el.scrollLeft; // follow wherever the user took it
       } else {
@@ -66,6 +69,7 @@ export function useAutoRoll(ref: RefObject<HTMLDivElement | null>, period: numbe
 
     return () => {
       cancelAnimationFrame(raf);
+      screen.stop();
       el.removeEventListener("mouseenter", onEnter);
       el.removeEventListener("mouseleave", onLeave);
       el.removeEventListener("touchstart", onUser);

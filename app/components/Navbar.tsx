@@ -260,7 +260,7 @@ export default function Navbar() {
   };
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-[300] bg-[#0F1116]/90 backdrop-blur-md border-b border-white/10">
+    <nav className="fixed top-0 left-0 right-0 z-[300] bg-[#0F1116]/95 border-b border-white/10">
       <style>{`
         /* Header scale: bigger on large screens. --nav-h is also used by the pages' top offsets. */
         :root { --nav-s: 1; --nav-ic: 1; --nav-h: calc(64px * var(--nav-s)); }

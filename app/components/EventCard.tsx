@@ -318,7 +318,7 @@ export default function EventCard({ event }: {
               position: "absolute", top: 12, right: 12, display: "inline-flex", alignItems: "center", gap: 5,
               background: `${statusColor(event.status)}22`, color: statusColor(event.status),
               border: `1px solid ${statusColor(event.status)}66`, fontSize: 8, fontWeight: 800, letterSpacing: "0.12em",
-              textTransform: "uppercase", padding: "4px 8px", borderRadius: 999, backdropFilter: "blur(4px)",
+              textTransform: "uppercase", padding: "4px 8px", borderRadius: 999,
             }}>
               <span style={{ width: 5, height: 5, borderRadius: "50%", background: statusColor(event.status) }} />
               {event.status}

@@ -22,9 +22,9 @@
 .tlx .btn.link:hover span{border-color:#fff}
 .tlx .t-in{opacity:0;transform:translateY(14px);animation:tlx-tin .8s var(--ease) var(--d,0s) forwards}
 @keyframes tlx-tin{to{opacity:1;transform:none}}
-.tlx .rv{opacity:0;transform:translateY(30px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+.tlx .rv{opacity:0;transform:translateY(16px);transition:opacity .45s var(--ease),transform .45s var(--ease)}
 .tlx .rv.in{opacity:1;transform:none}
-.tlx .stage{--th:clamp(480px,calc(100svh - 128px),760px);--stub:clamp(250px,21vw,300px);padding:12px 0 28px;scroll-snap-align:start}
+.tlx .stage{--th:clamp(480px,calc(100svh - 128px),760px);--stub:clamp(250px,21vw,300px);padding:12px 0 28px}
 .tlx .crumbs{font-size:10.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);padding:6px 0 12px}
 .tlx .crumbs a:hover{color:#fff}
 .tlx .pc-wrap{filter:drop-shadow(0 40px 70px rgba(0,0,0,.6)) drop-shadow(0 0 1px rgba(192,192,192,.35));animation:tlx-tin 1s var(--ease) both}
@@ -91,7 +91,7 @@
 .tlx .fine{display:flex;gap:6px;align-items:flex-start;font-size:10.5px;color:var(--muted);line-height:1.45}
 .tlx .fine svg{flex:0 0 auto;margin-top:1px;color:var(--blue)}
 .tlx .cue{display:none}
-.tlx .sec{padding:clamp(64px,10svh,110px) 0 0;scroll-snap-align:start}
+.tlx .sec{padding:clamp(64px,10svh,110px) 0 0}
 .tlx .shead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:22px}
 .tlx .idx{display:flex;align-items:center;gap:12px;font-size:10.5px;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:var(--dim)}
 .tlx .idx b{color:#fff}
@@ -264,7 +264,6 @@
 }
 .tlx .socrow a{color:inherit}
 .tlx .socrow a:hover{border-color:#fff;background:#23262D}
-.tlx .stage,.tlx .sec{scroll-snap-align:start;scroll-snap-stop:always}
 .tlx .sec{min-height:calc(100svh - var(--hh));display:flex;flex-direction:column;justify-content:center;padding:24px 0!important}
 .tlx .sec .shead{margin-bottom:clamp(12px,2.4svh,22px)}
 .tlx .h2{font-size:clamp(28px,min(4.4vw,7svh),58px)!important}
@@ -312,19 +311,19 @@
 .tlx .mlb{display:grid;gap:12px}
 .tlx .mlh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--edge-2)}
 .tlx .mlh .btn.link{font-size:10px}
-.tlx .avs{display:grid;grid-auto-flow:column;grid-auto-columns:22%;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--gut)*-1);padding:2px var(--gut);scroll-snap-type:x mandatory}
+.tlx .avs{display:grid;grid-auto-flow:column;grid-auto-columns:22%;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--gut)*-1);padding:2px var(--gut)}
 .tlx .avs{scroll-padding-inline:var(--gut)}
 .tlx .avs::-webkit-scrollbar{display:none}
-.tlx .av2{display:flex;flex-direction:column;align-items:center;text-align:center;scroll-snap-align:start;min-width:0}
+.tlx .av2{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
 .tlx .av2 .pic{position:relative;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--panel-2);border:1px solid var(--edge);transition:border-color .3s,transform .4s var(--ease)}
 .tlx .av2 .pic img{filter:grayscale(.5);transition:filter .5s}
 .tlx .av2:hover .pic{border-color:#fff;transform:translateY(-3px)}
 .tlx .av2:hover .pic img{filter:none}
 .tlx .av2 b{font-size:12px;font-weight:900;text-transform:uppercase;margin-top:9px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .tlx .av2 small{font-size:10.5px;color:var(--muted)}
-.tlx .evg{display:grid;grid-auto-flow:column;grid-auto-columns:78%;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--gut)*-1);padding:0 var(--gut);scroll-snap-type:x mandatory}
+.tlx .evg{display:grid;grid-auto-flow:column;grid-auto-columns:78%;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--gut)*-1);padding:0 var(--gut)}
 .tlx .evg::-webkit-scrollbar{display:none}
-.tlx .ev3{display:flex;align-items:center;gap:12px;padding:8px 14px 8px 8px;border-radius:16px;background:var(--panel);border:1px solid var(--edge);scroll-snap-align:start;min-width:0;transition:border-color .3s}
+.tlx .ev3{display:flex;align-items:center;gap:12px;padding:8px 14px 8px 8px;border-radius:16px;background:var(--panel);border:1px solid var(--edge);min-width:0;transition:border-color .3s}
 .tlx .ev3:hover{border-color:rgba(255,255,255,.4)}
 .tlx .ev3 .th{position:relative;flex:0 0 64px;height:64px;border-radius:11px;overflow:hidden;background:var(--panel-2)}
 .tlx .ev3 .dt{flex:0 0 auto;text-align:center;line-height:1;padding-right:12px;border-right:1px solid var(--edge)}
@@ -347,9 +346,9 @@
 .tlx .main{position:relative}
 @keyframes tlx-twk{0%,70%,100%{transform:scale(1) rotate(0)}80%{transform:scale(1.25) rotate(20deg)}}
 @keyframes tlx-shine{0%{left:-40%}35%,100%{left:120%}}
-.tlx .gig4{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:82%;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 calc(var(--gut)*-1);padding:0 var(--gut);scroll-padding-inline:var(--gut)}
+.tlx .gig4{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:82%;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--gut)*-1);padding:0 var(--gut);scroll-padding-inline:var(--gut)}
 .tlx .gig4::-webkit-scrollbar{display:none}
-.tlx .gig4 .gcard{grid-template-columns:1fr!important;scroll-snap-align:start;display:flex;flex-direction:column}
+.tlx .gig4 .gcard{grid-template-columns:1fr!important;display:flex;flex-direction:column}
 .tlx .gig4 .gcard .im{aspect-ratio:16/10!important;min-height:0!important;flex:0 0 auto}
 .tlx .gig4 .gcard .bd{padding:16px 18px 18px!important;justify-content:flex-start!important;gap:9px!important;flex:1}
 .tlx .gig4 .gcard h3{font-size:clamp(17px,1.5vw,21px)!important}
@@ -365,16 +364,16 @@
 .tlx .shead2{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 .tlx .shead2 h2{font-size:clamp(28px,min(3.6vw,6svh),52px);font-weight:900;letter-spacing:-.045em;line-height:1}
 .tlx .shead2+.tgrid,.tlx .shead2+.egrid{margin-top:-4px}
-.tlx .tgrid{display:grid;grid-auto-flow:column;grid-auto-columns:30%;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--gut)*-1);padding:0 var(--gut);scroll-snap-type:x mandatory;scroll-padding-inline:var(--gut)}
+.tlx .tgrid{display:grid;grid-auto-flow:column;grid-auto-columns:30%;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--gut)*-1);padding:0 var(--gut);scroll-padding-inline:var(--gut)}
 .tlx .tgrid::-webkit-scrollbar{display:none}
-.tlx .tc3{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;scroll-snap-align:start}
+.tlx .tc3{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
 .tlx .tc3 .pic{position:relative;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--panel-2);border:1px solid var(--edge);transition:transform .4s var(--ease),border-color .3s}
 .tlx .tc3:hover .pic{transform:translateY(-4px);border-color:#fff}
 .tlx .tc3 b{font-size:clamp(12px,1.1vw,15px);font-weight:900;text-transform:uppercase;margin-top:clamp(8px,1.4svh,14px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .tlx .tc3 small{font-size:12px;color:var(--muted)}
-.tlx .egrid{display:grid;grid-auto-flow:column;grid-auto-columns:44%;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--gut)*-1);padding:0 var(--gut);scroll-snap-type:x mandatory;scroll-padding-inline:var(--gut)}
+.tlx .egrid{display:grid;grid-auto-flow:column;grid-auto-columns:44%;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--gut)*-1);padding:0 var(--gut);scroll-padding-inline:var(--gut)}
 .tlx .egrid::-webkit-scrollbar{display:none}
-.tlx .ec4{display:flex;flex-direction:column;min-width:0;scroll-snap-align:start}
+.tlx .ec4{display:flex;flex-direction:column;min-width:0}
 .tlx .ec4 .im{position:relative;display:block;aspect-ratio:4/5;border-radius:18px;overflow:hidden;background:var(--panel-2)}
 .tlx .ec4 .im img{transition:transform .9s var(--ease)}
 .tlx .ec4:hover .im img{transform:scale(1.06)}

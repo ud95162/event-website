@@ -82,7 +82,7 @@ export default function EventDetailPage() {
         } else e.target.classList.add("in");
         io.unobserve(e.target);
       }
-    }, { threshold: 0.12 });
+    }, { threshold: 0 });
     root.querySelectorAll(".rv:not(.in), .rv-group").forEach(el => io.observe(el));
     const broken = (e: globalThis.Event) => { if (e.target instanceof HTMLImageElement) e.target.style.visibility = "hidden"; };
     root.addEventListener("error", broken, true);

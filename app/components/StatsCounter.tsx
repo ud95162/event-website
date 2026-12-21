@@ -42,7 +42,7 @@ function useCountUp(target: number, duration: number, trigger: boolean) {
 
 function StatItem({ value, suffix, text, sub, label, trigger, delay }: Stat & { trigger: boolean; delay: number }) {
   const [started, setStarted] = useState(false);
-  const count = useCountUp(value ?? 0, 2000, started);
+  const count = useCountUp(value ?? 0, 1000, started);
 
   useEffect(() => {
     if (!trigger) {
@@ -59,8 +59,8 @@ function StatItem({ value, suffix, text, sub, label, trigger, delay }: Stat & { 
       style={{
         padding: "clamp(8px, 2vh, 24px) 8px",
         opacity: started ? 1 : 0,
-        transform: started ? "translateY(0)" : "translateY(24px)",
-        transition: "opacity 0.8s cubic-bezier(0.16,1,0.3,1), transform 0.8s cubic-bezier(0.16,1,0.3,1)",
+        transform: started ? "translateY(0)" : "translateY(12px)",
+        transition: "opacity 0.4s cubic-bezier(0.16,1,0.3,1), transform 0.4s cubic-bezier(0.16,1,0.3,1)",
       }}
     >
       <span
@@ -124,9 +124,9 @@ function CtaCards({ show }: { show: boolean }) {
             background: "rgba(255,255,255,0.025)",
             border: "1px solid rgba(255,255,255,0.08)",
             opacity: show ? 1 : 0,
-            transform: show ? "translateY(0)" : "translateY(24px)",
-            transition: "opacity 0.8s cubic-bezier(0.16,1,0.3,1), transform 0.8s cubic-bezier(0.16,1,0.3,1)",
-            transitionDelay: `${800 + i * 200}ms`,
+            transform: show ? "translateY(0)" : "translateY(12px)",
+            transition: "opacity 0.4s cubic-bezier(0.16,1,0.3,1), transform 0.4s cubic-bezier(0.16,1,0.3,1)",
+            transitionDelay: `${i * 80}ms`,
           }}
         >
           <span
@@ -168,12 +168,14 @@ function CtaCards({ show }: { show: boolean }) {
   );
 }
 
-function useInView(threshold = 0.3) {
+function useInView(threshold = 0.05) {
   const ref = useRef<HTMLElement>(null);
   const [inView, setInView] = useState(false);
   useEffect(() => {
-    // Trigger the animation every time it enters, reset when it leaves
-    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold });
+    // Animate the first time it enters, then stay put: replaying on every visit felt like slow loading.
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { setInView(true); observer.disconnect(); }
+    }, { threshold });
     if (ref.current) observer.observe(ref.current);
     return () => observer.disconnect();
   }, [threshold]);
@@ -200,10 +202,10 @@ export default function StatsCounter() {
           <div className="absolute bottom-0 left-0 right-0 h-32" style={{ background: "linear-gradient(to top, #0F1116, transparent)" }} />
         </div>
 
-        <div data-reveal className="max-w-5xl mx-auto w-full px-4 sm:px-6 lg:px-8 relative z-10">
+        <div className="max-w-5xl mx-auto w-full px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-y-2 items-start">
             {stats.map((stat, i) => (
-              <StatItem key={i} {...stat} trigger={statsInView} delay={i * 200} />
+              <StatItem key={i} {...stat} trigger={statsInView} delay={i * 60} />
             ))}
           </div>
           <p
@@ -211,7 +213,7 @@ export default function StatsCounter() {
             style={{
               marginTop: "clamp(8px, 2vh, 24px)",
               opacity: statsInView ? 1 : 0,
-              transition: "opacity 0.8s ease 1.2s",
+              transition: "opacity 0.4s ease 0.3s",
             }}
           >
             — And growing <span style={{ color: "#E8DCC0" }}>every day</span> —
@@ -221,7 +223,7 @@ export default function StatsCounter() {
 
       {/* List your event / Create your profile — its own screen-tall section */}
       <section ref={ctaRef} className="snap-section snap-grow flex flex-col justify-center">
-        <div data-reveal className="max-w-5xl mx-auto w-full px-4 sm:px-6 lg:px-8">
+        <div className="max-w-5xl mx-auto w-full px-4 sm:px-6 lg:px-8">
           <CtaCards show={ctaInView} />
         </div>
       </section>

@@ -17,7 +17,7 @@ export default function ScrollReveal() {
         el.dataset.rv = "shown";
         io.unobserve(el);
       }
-    }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+    }, { threshold: 0 });
 
     const seen = new WeakSet<Element>();
     const scan = () => {
@@ -25,7 +25,7 @@ export default function ScrollReveal() {
         if (seen.has(el)) return;
         seen.add(el);
         const r = el.getBoundingClientRect();
-        if (r.top < window.innerHeight * 0.92 && r.bottom > 0) return;   // already visible
+        if (r.top < window.innerHeight && r.bottom > 0) return;   // already visible
         const d = parseFloat(el.dataset.revealDelay ?? "0");
         if (d) el.style.setProperty("--rv-delay", `${d}s`);
         el.dataset.rv = "hidden";

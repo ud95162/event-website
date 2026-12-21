@@ -1,5 +1,6 @@
 "use client";
 
+import { watchOnScreen } from "../lib/onScreen";
 import { Suspense, useState, useLayoutEffect, useEffect, useRef } from "react";
 import { thumb } from "../lib/images";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -44,8 +45,9 @@ function ArtistRow({ title, subtitle, artists: rowArtists, direction = "left" }:
     const speed = 0.4;
     posRef.current = direction === "right" ? -(el.scrollWidth / 2) : 0;
 
+    const screen = watchOnScreen(el);
     const step = () => {
-      if (!pausedRef.current && !animating.current && performance.now() >= swipeUntil.current) {
+      if (screen.visible && !pausedRef.current && !animating.current && performance.now() >= swipeUntil.current) {
         posRef.current += direction === "left" ? -speed : speed;
         const half = el.scrollWidth / 2;
         if (direction === "left"  && posRef.current <= -half) posRef.current += half;
@@ -55,7 +57,7 @@ function ArtistRow({ title, subtitle, artists: rowArtists, direction = "left" }:
       rafRef.current = requestAnimationFrame(step);
     };
     rafRef.current = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(rafRef.current);
+    return () => { cancelAnimationFrame(rafRef.current); screen.stop(); };
   }, [direction, rowArtists.length, isStatic]);
 
   // Two-finger trackpad swipe (or shift + wheel) moves the row by hand, looping like the auto-roll.

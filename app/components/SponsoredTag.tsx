@@ -16,8 +16,6 @@ export default function SponsoredTag({ size = "sm" }: { size?: "sm" | "md" }) {
         color: "#E8DCC0",
         background: "rgba(15,17,22,0.72)",
         border: "1px solid rgba(232,220,192,0.55)",
-        backdropFilter: "blur(6px)",
-        WebkitBackdropFilter: "blur(6px)",
       }}
     >
       Sponsored

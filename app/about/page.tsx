@@ -50,12 +50,15 @@ function useCountUp(target: number, duration: number, trigger: boolean) {
 }
 
 /* ── Intersection observer hook ────────────────────────────────── */
-function useInView(threshold = 0.2) {
+function useInView(threshold = 0.05) {
   const ref = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
 
   useEffect(() => {
-    const obs = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold });
+    // Animate on first sight only; replaying on every visit felt like slow loading.
+    const obs = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { setInView(true); obs.disconnect(); }
+    }, { threshold });
     if (ref.current) obs.observe(ref.current);
     return () => obs.disconnect();
   }, [threshold]);
@@ -105,7 +108,7 @@ function AnimatedStat({
         justifyContent: "space-between",
         opacity: started ? 1 : 0,
         transform: started ? "translateY(0)" : "translateY(22px)",
-        transition: "opacity 0.7s cubic-bezier(0.16,1,0.3,1), transform 0.7s cubic-bezier(0.16,1,0.3,1), border-color 0.25s ease, background 0.25s ease",
+        transition: "opacity 0.4s cubic-bezier(0.16,1,0.3,1), transform 0.4s cubic-bezier(0.16,1,0.3,1), border-color 0.25s ease, background 0.25s ease",
       }}
       onMouseEnter={(e) => {
         e.currentTarget.style.borderColor = "rgba(232, 220, 192, 0.35)";
@@ -222,7 +225,7 @@ function FaqList({ inView }: { inView: boolean }) {
           marginBottom: "clamp(14px, 2vh, 22px)",
           opacity: inView ? 1 : 0,
           transform: inView ? "translateY(0)" : "translateY(12px)",
-          transition: "opacity 0.6s ease, transform 0.6s ease",
+          transition: "opacity 0.4s ease, transform 0.4s ease",
         }}
       >
         {faqCategories.map((cat, i) => {
@@ -273,7 +276,7 @@ function FaqList({ inView }: { inView: boolean }) {
           position: "relative",
           opacity: inView ? 1 : 0,
           transform: inView ? "translateY(0)" : "translateY(16px)",
-          transition: "opacity 0.6s ease 0.1s, transform 0.6s ease 0.1s",
+          transition: "opacity 0.4s ease 0.1s, transform 0.4s ease 0.1s",
         }}
       >
         {/* Slide track */}
@@ -828,12 +831,12 @@ const faqCategories = [
 export default function AboutPage() {
   const router = useRouter();
 
-  const heroV = useInView(0.15);
-  const visionMissionV = useInView(0.15);
-  const storyV = useInView(0.15);
-  const valuesV = useInView(0.1);
-  const faqV = useInView(0.1);
-  const contactV = useInView(0.1);
+  const heroV = useInView(0.05);
+  const visionMissionV = useInView(0.05);
+  const storyV = useInView(0.05);
+  const valuesV = useInView(0.05);
+  const faqV = useInView(0.05);
+  const contactV = useInView(0.05);
 
   return (
     <div style={{ background: "#0F1116", color: "#fff", height: "100dvh", overflowX: "hidden" }}>
@@ -853,7 +856,7 @@ export default function AboutPage() {
         {/* ── 1. Hero / Who We Are ───────────────────────────────── */}
         <section
           ref={heroV.ref}
-          className="snap-section scrollbar-hide"
+          className="snap-section snap-grow scrollbar-hide"
           style={{
             display: "flex",
             flexDirection: "column",
@@ -897,7 +900,7 @@ export default function AboutPage() {
               zIndex: 2,
               opacity: heroV.inView ? 1 : 0,
               transform: heroV.inView ? "translateY(0)" : "translateY(24px)",
-              transition: "opacity 0.8s ease, transform 0.8s ease",
+              transition: "opacity 0.4s ease, transform 0.4s ease",
             }}
           >
             {/* Eyebrow badge */}
@@ -1047,7 +1050,7 @@ export default function AboutPage() {
         {/* ── 2. Vision & Mission ───────────────────────────────── */}
         <section
           ref={visionMissionV.ref}
-          className="snap-section scrollbar-hide"
+          className="snap-section snap-grow scrollbar-hide"
           style={{
             display: "flex",
             flexDirection: "column",
@@ -1066,7 +1069,7 @@ export default function AboutPage() {
                 marginBottom: "clamp(20px, 3.5vh, 40px)",
                 opacity: visionMissionV.inView ? 1 : 0,
                 transform: visionMissionV.inView ? "translateY(0)" : "translateY(20px)",
-                transition: "opacity 0.7s ease, transform 0.7s ease",
+                transition: "opacity 0.4s ease, transform 0.4s ease",
               }}
             >
               <p
@@ -1115,7 +1118,7 @@ export default function AboutPage() {
                   justifyContent: "space-between",
                   opacity: visionMissionV.inView ? 1 : 0,
                   transform: visionMissionV.inView ? "translateX(0)" : "translateX(-30px)",
-                  transition: "opacity 0.8s ease, transform 0.8s ease",
+                  transition: "opacity 0.4s ease, transform 0.4s ease",
                   position: "relative",
                   overflow: "hidden",
                 }}
@@ -1212,7 +1215,7 @@ export default function AboutPage() {
                   justifyContent: "space-between",
                   opacity: visionMissionV.inView ? 1 : 0,
                   transform: visionMissionV.inView ? "translateX(0)" : "translateX(30px)",
-                  transition: "opacity 0.8s ease 0.15s, transform 0.8s ease 0.15s",
+                  transition: "opacity 0.4s ease 0.15s, transform 0.4s ease 0.15s",
                   position: "relative",
                   overflow: "hidden",
                 }}
@@ -1301,7 +1304,7 @@ export default function AboutPage() {
         {/* ── 3. Our Story & Numbers (Impact) ────────────────────── */}
         <section
           ref={storyV.ref}
-          className="snap-section scrollbar-hide"
+          className="snap-section snap-grow scrollbar-hide"
           style={{
             display: "flex",
             flexDirection: "column",
@@ -1326,7 +1329,7 @@ export default function AboutPage() {
                 style={{
                   opacity: storyV.inView ? 1 : 0,
                   transform: storyV.inView ? "translateX(0)" : "translateX(-28px)",
-                  transition: "opacity 0.8s ease, transform 0.8s ease",
+                  transition: "opacity 0.4s ease, transform 0.4s ease",
                 }}
               >
                 <div
@@ -1409,7 +1412,7 @@ export default function AboutPage() {
                 style={{
                   opacity: storyV.inView ? 1 : 0,
                   transform: storyV.inView ? "translateX(0)" : "translateX(28px)",
-                  transition: "opacity 0.8s ease 0.15s, transform 0.8s ease 0.15s",
+                  transition: "opacity 0.4s ease 0.15s, transform 0.4s ease 0.15s",
                 }}
               >
                 <div
@@ -1427,7 +1430,7 @@ export default function AboutPage() {
                       label={s.label}
                       sublabel={s.sublabel}
                       trigger={storyV.inView}
-                      delay={i * 180}
+                      delay={i * 60}
                     />
                   ))}
                 </div>
@@ -1458,7 +1461,7 @@ export default function AboutPage() {
         {/* ── 4. Our Values ─────────────────────────────────────── */}
         <section
           ref={valuesV.ref}
-          className="snap-section scrollbar-hide"
+          className="snap-section snap-grow scrollbar-hide"
           style={{
             display: "flex",
             flexDirection: "column",
@@ -1477,7 +1480,7 @@ export default function AboutPage() {
                 marginBottom: "clamp(20px, 3vh, 36px)",
                 opacity: valuesV.inView ? 1 : 0,
                 transform: valuesV.inView ? "translateY(0)" : "translateY(20px)",
-                transition: "opacity 0.7s ease, transform 0.7s ease",
+                transition: "opacity 0.4s ease, transform 0.4s ease",
               }}
             >
               <p
@@ -1526,7 +1529,7 @@ export default function AboutPage() {
                     backdropFilter: "blur(10px)",
                     opacity: valuesV.inView ? 1 : 0,
                     transform: valuesV.inView ? "translateY(0)" : "translateY(22px)",
-                    transition: `opacity 0.6s ease ${i * 70}ms, transform 0.6s ease ${i * 70}ms, border-color 0.25s, background 0.25s`,
+                    transition: `opacity 0.4s ease ${i * 40}ms, transform 0.4s ease ${i * 40}ms, border-color 0.25s, background 0.25s`,
                     display: "flex",
                     flexDirection: "column",
                     justifyContent: "flex-start",
@@ -1589,7 +1592,7 @@ export default function AboutPage() {
         {/* ── 5. FAQ (Preserved as requested) ────────────────────── */}
         <section
           ref={faqV.ref}
-          className="snap-section scrollbar-hide"
+          className="snap-section snap-grow scrollbar-hide"
           style={{
             padding: "clamp(24px,4vh,60px) clamp(24px,5vw,80px)",
             borderTop: "1px solid rgba(255,255,255,0.06)",
@@ -1615,7 +1618,7 @@ export default function AboutPage() {
         <section
           ref={contactV.ref}
           id="get-in-touch"
-          className="snap-section scrollbar-hide"
+          className="snap-section snap-grow scrollbar-hide"
           style={{
             borderTop: "1px solid rgba(255,255,255,0.06)",
             display: "flex",
@@ -1695,7 +1698,7 @@ export default function AboutPage() {
         </section>
 
         {/* ── 7. Newsletter + Footer ─────────────────────────────── */}
-        <div className="snap-section flex flex-col scrollbar-hide" style={{ overflowY: "auto" }}>
+        <div className="snap-section snap-grow flex flex-col">
           <NewsletterSection />
           <Footer />
         </div>

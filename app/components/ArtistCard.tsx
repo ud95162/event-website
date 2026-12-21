@@ -58,7 +58,6 @@ export default function ArtistCard({ artist }: {
           display: "flex", alignItems: "center", gap: 6,
           padding: "4px 10px", borderRadius: 999,
           background: "rgba(0,0,0,0.55)", border: "1px solid rgba(255,255,255,0.12)",
-          backdropFilter: "blur(6px)",
         }}>
           <span style={{ fontSize: 14, fontWeight: 900, color: "#fff" }}>{eventCount}</span>
           <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: "#E8DCC0" }}>Upcoming</span>

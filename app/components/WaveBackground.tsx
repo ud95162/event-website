@@ -37,7 +37,6 @@ export default function WaveBackground() {
         background: "radial-gradient(ellipse at 50% 50%, rgba(232,220,192,0.07) 0%, rgba(20,80,45,0.04) 45%, transparent 70%)",
         animation: "floatA 18s ease-in-out infinite",
         willChange: "transform",
-        filter: "blur(40px)",
       }} />
 
       {/* Blob B — bottom-right drifting */}
@@ -51,7 +50,6 @@ export default function WaveBackground() {
         background: "radial-gradient(ellipse at 50% 50%, rgba(232,220,192,0.06) 0%, rgba(15,70,40,0.03) 45%, transparent 70%)",
         animation: "floatB 24s ease-in-out infinite",
         willChange: "transform",
-        filter: "blur(50px)",
       }} />
 
       {/* Blob C — center-right drifting */}
@@ -65,7 +63,6 @@ export default function WaveBackground() {
         background: "radial-gradient(ellipse at 50% 50%, rgba(232,220,192,0.05) 0%, rgba(120,110,90,0.03) 45%, transparent 70%)",
         animation: "floatC 20s ease-in-out infinite",
         willChange: "transform",
-        filter: "blur(45px)",
       }} />
     </div>
   );

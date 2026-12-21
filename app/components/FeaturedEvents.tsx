@@ -109,7 +109,7 @@ export default function FeaturedEvents() {
           <div
             ref={scrollRef}
             className="fe-row flex overflow-x-auto"
-            style={{ maskImage: "linear-gradient(to right, transparent 0, #000 56px, #000 calc(100% - 56px), transparent 100%)", WebkitMaskImage: "linear-gradient(to right, transparent 0, #000 56px, #000 calc(100% - 56px), transparent 100%)", gap: 20, paddingLeft: 56, paddingRight: 56, paddingTop: 8, paddingBottom: 8, scrollbarWidth: "none", scrollSnapType: rolling ? "none" : "x mandatory" }}
+            style={{ maskImage: "linear-gradient(to right, transparent 0, #000 56px, #000 calc(100% - 56px), transparent 100%)", WebkitMaskImage: "linear-gradient(to right, transparent 0, #000 56px, #000 calc(100% - 56px), transparent 100%)", gap: 20, paddingLeft: 56, paddingRight: 56, paddingTop: 8, paddingBottom: 8, scrollbarWidth: "none" }}
           >
             {/* Skeleton placeholders while data is loading (no cached data yet) */}
             {mounted && loading && events.length === 0 && [...Array(5)].map((_, i) => (
@@ -131,7 +131,6 @@ export default function FeaturedEvents() {
                   style={{
                     width: CARD_W,
                     height: CARD_H,
-                    scrollSnapAlign: "start",
                     background: hovered ? "#1b1a16" : "#0F1116",
                     border: "1px solid rgba(255,255,255,0.08)",
                     boxShadow: hovered ? "0 0 40px rgba(232,220,192,0.15)" : "none",
