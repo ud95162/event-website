@@ -141,7 +141,6 @@ body {
   height: calc(100dvh - var(--nav-h, 64px));
   margin-top: var(--nav-h, 64px);
   overflow-y: scroll;
-  scroll-snap-type: y mandatory;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -150,7 +149,6 @@ body {
 }
 
 .snap-section {
-  scroll-snap-align: start;
   width: 100%;
   height: calc(100dvh - var(--nav-h, 64px)) !important;
   overflow: hidden;
@@ -162,6 +160,7 @@ body {
   height: auto !important;
   min-height: calc(100dvh - var(--nav-h, 64px));
   overflow: visible;
+  overflow-x: clip; /* nothing may push the page sideways */
 }
 
 .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
@@ -450,10 +449,10 @@ select option:hover {
 .page-enter { animation: page-enter 0.55s var(--ease-out) both; }
 
 /* Scroll reveal (driven by ScrollReveal.tsx) */
-[data-rv="hidden"] { opacity: 0; transform: translateY(32px); }
+[data-rv="hidden"] { opacity: 0; transform: translateY(16px); }
 [data-rv="shown"] {
   opacity: 1; transform: none;
-  transition: opacity 0.9s var(--ease-out) var(--rv-delay, 0s), transform 0.9s var(--ease-out) var(--rv-delay, 0s);
+  transition: opacity 0.45s var(--ease-out) var(--rv-delay, 0s), transform 0.45s var(--ease-out) var(--rv-delay, 0s);
 }
 
 /* Press feedback */

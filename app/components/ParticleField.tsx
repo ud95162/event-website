@@ -19,7 +19,8 @@ const MIX = [
   { n: 22, color: "#e91e8c", glow: "rgba(233,30,140,0.9)" },     // pink
   { n: 24, color: "#E9A98F", glow: "rgba(233,169,143,0.9)" },    // rose gold (new)
 ];
-const LINK_DIST   = 150;
+const SPRITE = 48;   // sprite canvas size, room for the glow
+const BASE_R = 3.5;  // dot radius inside the sprite
 const MOUSE_RADIUS = 130;
 
 export default function ParticleField() {
@@ -51,6 +52,21 @@ export default function ParticleField() {
       }))
     );
 
+    // The glow is drawn once per colour into a small image; stamping that is far cheaper than a
+    // canvas shadowBlur on every dot on every frame (which made scrolling stutter).
+    const sprites = new Map(MIX.map(({ color, glow }) => {
+      const s = document.createElement("canvas");
+      s.width = s.height = SPRITE;
+      const c = s.getContext("2d")!;
+      c.shadowColor = glow;
+      c.shadowBlur  = 18;
+      c.fillStyle   = color;
+      c.beginPath();
+      c.arc(SPRITE / 2, SPRITE / 2, BASE_R, 0, Math.PI * 2);
+      c.fill();
+      return [color, s];
+    }));
+
     const onMove  = (e: MouseEvent) => { mouse.current = { x: e.clientX, y: e.clientY }; };
     const onLeave = () => { mouse.current = { x: -9999, y: -9999 }; };
     // Cursor repel ("magnet") effect disabled for now — uncomment this block, the force block in draw(), and the
@@ -80,16 +96,12 @@ export default function ParticleField() {
 
       /* dots */
       for (const p of particles) {
-        ctx.save();
         ctx.globalAlpha = p.alpha;
-        ctx.shadowColor = p.glow;
-        ctx.shadowBlur  = 18;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = p.color;
-        ctx.fill();
-        ctx.restore();
+        // Scaling the sprite sizes the dot; the glow scales with it, which matches closely enough.
+        const size = SPRITE * (p.r / BASE_R);
+        ctx.drawImage(sprites.get(p.color)!, p.x - size / 2, p.y - size / 2, size, size);
       }
+      ctx.globalAlpha = 1;
 
       raf = requestAnimationFrame(draw);
     };

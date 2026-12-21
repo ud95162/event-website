@@ -1,5 +1,6 @@
 "use client";
 
+import { watchOnScreen } from "../lib/onScreen";
 import { useEffect, useRef } from "react";
 import { thumb } from "../lib/images";
 import { Star } from "lucide-react";
@@ -9,7 +10,7 @@ import { useAdminData, Review } from "../context/AdminDataContext";
 function ReviewCard({ review }: { review: Review }) {
   return (
     <div
-      className="flex-shrink-0 rounded-2xl p-6 flex flex-col gap-4 backdrop-blur-md"
+      className="flex-shrink-0 rounded-2xl p-6 flex flex-col gap-4"
       style={{
         width: 340,
         background: "linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%)",
@@ -72,8 +73,9 @@ function MarqueeRow({ reviews, direction }: { reviews: Review[]; direction: "lef
     // Width of one full (repeated) set — the duplicate lines up exactly after it.
     const setWidth = setCount * STEP;
     posRef.current = direction === "right" ? -setWidth : 0;
+    const screen = watchOnScreen(el);
     const step = () => {
-      if (!pausedRef.current) {
+      if (screen.visible && !pausedRef.current) {
         posRef.current += direction === "left" ? -speed : speed;
         if (direction === "left" && posRef.current <= -setWidth) posRef.current += setWidth;
         if (direction === "right" && posRef.current >= 0) posRef.current -= setWidth;
@@ -82,7 +84,7 @@ function MarqueeRow({ reviews, direction }: { reviews: Review[]; direction: "lef
       rafRef.current = requestAnimationFrame(step);
     };
     rafRef.current = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(rafRef.current);
+    return () => { cancelAnimationFrame(rafRef.current); screen.stop(); };
   }, [direction, reviews.length]);
 
   return (

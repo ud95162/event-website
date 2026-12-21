@@ -551,12 +551,12 @@ export default function StickySearchFilters() {
   };
 
   return (
-    <div className="relative z-[290] bg-[#0F1116]/95 backdrop-blur-md border-b border-white/10 py-4 shadow-lg">
+    <div className="relative z-[290] bg-[#0F1116]/95 border-b border-white/10 py-4 shadow-lg">
       <Suspense fallback={null}><UrlSync onSync={syncFromUrl} /></Suspense>
 
       {/* Search bar */}
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8">
-        <div className="bg-black/60 backdrop-blur-md rounded-full flex items-center px-2 py-1.5 border border-white/12 relative">
+        <div className="bg-black/70 rounded-full flex items-center px-2 py-1.5 border border-white/12 relative">
 
           {/* Category button + dropdown */}
           <div ref={catRef} className="relative flex-shrink-0">

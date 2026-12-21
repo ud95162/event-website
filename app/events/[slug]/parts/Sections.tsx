@@ -220,7 +220,7 @@ export function PastEvents({ n, event, organizer, past, total, since }: {
         {past.map((p, i) => {
           const d = dateParts(p.date);
           return (
-            <Link className="pe rv" key={p.id} href={`/events/${eventSlug(p)}`} style={{ transitionDelay: `${i * 0.08}s` }}>
+            <Link className="pe rv" key={p.id} href={`/events/${eventSlug(p)}`} style={{ transitionDelay: `${i * 0.04}s` }}>
               <div className="im">
                 <img src={thumb(p.image, 640) || undefined} alt={`${p.title} poster`} loading="lazy" />
                 <span className="pst">Past event</span>
@@ -230,7 +230,7 @@ export function PastEvents({ n, event, organizer, past, total, since }: {
             </Link>
           );
         })}
-        <Link className="pe-more rv" href={href} style={{ transitionDelay: ".24s" }}>
+        <Link className="pe-more rv" href={href} style={{ transitionDelay: ".12s" }}>
           <span className="pp">{organizer.logo ? <img src={thumb(organizer.logo, 96)} alt="" /> : <em>{organizer.name.charAt(0)}</em>}</span>
           <b>View all events</b>
           <small>by {organizer.name}</small>
