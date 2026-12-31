@@ -1,17 +1,23 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Eye, MousePointerClick, TrendingUp, CalendarDays, Percent, Building2, Info, Music2, X, Search } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Eye, MousePointerClick, TrendingUp, CalendarDays, Percent, Building2, Info, Music2, X, Search, ChevronLeft, ChevronRight } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
-import { useAdminData } from "../../context/AdminDataContext";
 import { adminFetch } from "../../lib/adminFetch";
+import { thumb } from "../../lib/images";
 
-type Row = { entityType: string; entityId: number; name: string; views: number; clicks: number };
-type Analytics = {
-  totals: { views: number; clicks: number };
-  events: Row[];
-  organizers: Row[];
+type Summary = {
+  views: number; clicks: number; events: number;
+  profileViews: number | null;   // set when the filter points at one organizer
+  site: { events: number; artists: number; organizers: number } | null;   // admin only
 };
+type Paged<T> = { rows: T[]; total: number; page: number; totalPages: number };
+type EventRow = { id: number; title: string; organizer: string; image: string | null; views: number; clicks: number };
+type ReachRow = { id: number; name: string; events: number; views: number; clicks: number };
+type Option = { value: string; label: string };
+
+const EVENTS_PER_PAGE = 25;
+const REACH_PER_PAGE = 10;
 
 const card: React.CSSProperties = {
   background: "#0d0d0d", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 12,
@@ -36,128 +42,112 @@ function StatCard({ icon, label, value, accent, suffix }: { icon: React.ReactNod
   );
 }
 
+/** Loads one report endpoint (null = not needed now). The previous rows stay up while the next ones load. */
+function useReport<T>(url: string | null) {
+  const [state, setState] = useState<{ url: string; data: T | null; failed: boolean } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (!url) return;
+    // Leaving the page or changing the filter drops the request, so it never holds up the next one.
+    const ctrl = new AbortController();
+    adminFetch(url, { signal: ctrl.signal })
+      .then(async r => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<T>; })
+      .then(data => { if (!ctrl.signal.aborted) setState({ url, data, failed: false }); })
+      .catch(() => { if (!ctrl.signal.aborted) setState(prev => ({ url, data: prev?.data ?? null, failed: true })); });
+    return () => ctrl.abort();
+  }, [url, attempt]);
+  const retry = useCallback(() => { setState(prev => prev && { ...prev, url: "", failed: false }); setAttempt(a => a + 1); }, []);
+  const current = !!url && state?.url === url;
+  return { data: state?.data ?? null, loading: !!url && !current, failed: current && !!state?.failed, retry };
+}
+
+/** Page number that goes back to 1 whenever the filter changes. */
+function usePage(filterKey: string) {
+  const [state, setState] = useState({ key: filterKey, page: 1 });
+  return [state.key === filterKey ? state.page : 1, (page: number) => setState({ key: filterKey, page })] as const;
+}
+
+function Pager({ data, onPage }: { data: Paged<unknown> | null; onPage: (page: number) => void }) {
+  if (!data || data.totalPages <= 1) return null;
+  const btn = (off: boolean): React.CSSProperties => ({
+    width: 30, height: 30, borderRadius: 7, display: "flex", alignItems: "center", justifyContent: "center",
+    background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.12)",
+    color: off ? "rgba(255,255,255,0.15)" : "rgba(255,255,255,0.7)", cursor: off ? "default" : "pointer",
+  });
+  const first = data.page <= 1, last = data.page >= data.totalPages;
+  return (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10, padding: "12px 20px", borderTop: "1px solid rgba(255,255,255,0.06)" }}>
+      <span style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginRight: "auto" }}>{data.total.toLocaleString()} total</span>
+      <button aria-label="Previous page" disabled={first} onClick={() => onPage(data.page - 1)} style={btn(first)}><ChevronLeft size={14} /></button>
+      <span style={{ fontSize: 12, color: "rgba(255,255,255,0.5)", fontVariantNumeric: "tabular-nums" }}>Page {data.page} of {data.totalPages}</span>
+      <button aria-label="Next page" disabled={last} onClick={() => onPage(data.page + 1)} style={btn(last)}><ChevronRight size={14} /></button>
+    </div>
+  );
+}
+
+/** The row shown in place of results: loading, failed (with a retry) or nothing to show. */
+function StatusRow({ span, report, empty }: { span: number; report: { data: Paged<unknown> | null; loading: boolean; failed: boolean; retry: () => void }; empty: string }) {
+  if (!report.failed && report.data?.rows.length) return null;
+  return (
+    <tr><td colSpan={span} style={{ padding: "28px 20px", textAlign: "center", color: "rgba(255,255,255,0.25)" }}>
+      {report.failed
+        ? <>Couldn&apos;t load this report. <button onClick={report.retry} style={{ color: "#E8DCC0", background: "none", border: "none", cursor: "pointer", fontSize: 13 }}>Try again</button></>
+        : report.loading ? "Loading…" : empty}
+    </td></tr>
+  );
+}
+
+const dim = (loading: boolean): React.CSSProperties => ({ opacity: loading ? 0.5 : 1, transition: "opacity 0.15s" });
+
 export default function AdminAnalytics() {
   const { user } = useAuth();
-  const { events, organizers, artists, loading } = useAdminData();
-  const [data, setData] = useState<Analytics | null>(null);
   // One search box + one type filter (Events / Organizers / Talent). They work independently:
   // search alone looks across all three; the type alone shows that kind of report; together the search is limited to that type.
   const [typeFilter, setTypeFilter] = useState<"all" | "events" | "organizers" | "talent">("all");
   const [search, setSearch] = useState("");
   const [item, setItem] = useState("all");   // a specific event id / organizer / talent picked from the second dropdown
   const changeType = (t: typeof typeFilter) => { setTypeFilter(t); setItem("all"); };
-  const q = search.trim().toLowerCase();
-  const has = (v?: string | null) => !!v && v.toLowerCase().includes(q);
+
+  // The server does the searching, so wait for a pause in typing.
+  const [q, setQ] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setQ(search.trim()), 300);
+    return () => clearTimeout(t);
+  }, [search]);
 
   const isOrganizer = user?.role === "organizer";
-  const myOrg = user?.orgName ?? "";
 
-  useEffect(() => {
-    adminFetch("/api/analytics").then(r => (r.ok ? r.json() : null)).then(setData).catch(() => {});
-  }, []);
+  // Each part of the page has its own endpoint and loads (or fails) on its own.
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (typeFilter !== "all") params.set("type", typeFilter);
+  if (item !== "all") params.set("item", item);
+  const filterKey = params.toString();
+  const pageUrl = (name: string, page: number, limit: number) => `/api/analytics/${name}?${filterKey ? `${filterKey}&` : ""}page=${page}&limit=${limit}`;
 
-  // eventId -> counts, and organizer-name -> counts (organizer public-page views)
-  const eventCounts = useMemo(() => {
-    const m = new Map<number, { views: number; clicks: number }>();
-    for (const r of data?.events ?? []) m.set(r.entityId, { views: r.views, clicks: r.clicks });
-    return m;
-  }, [data]);
-
-  const orgCounts = useMemo(() => {
-    const m = new Map<string, { views: number; clicks: number }>();
-    for (const r of data?.organizers ?? []) m.set(r.name, { views: r.views, clicks: r.clicks });
-    return m;
-  }, [data]);
-
-  // An organizer signed in only ever sees their own events; admins see everything the search / type lets through.
-  const scopedEvents = (() => {
-    const hit = (v?: string | null) => !!v && v.toLowerCase().includes(q);
-    // Does an event match the search, within the chosen type?
-    const matchEvent = (ev: typeof events[number]) => {
-      if (!q) return true;
-      const byTitle = hit(ev.title);
-      const byOrg = hit(ev.organizer) || (ev.coOrganizers ?? []).some(n => hit(n));
-      const byTalent = (ev.lineup ?? []).some(n => hit(n));
-      switch (typeFilter) {
-        case "events": return byTitle;
-        case "organizers": return byOrg;
-        case "talent": return byTalent;
-        default: return byTitle || byOrg || byTalent;
-      }
-    };
-    // The specific item picked from the dropdown (if any), within the chosen type.
-    const picked = (ev: typeof events[number]) => {
-      if (item === "all") return true;
-      if (typeFilter === "events") return String(ev.id) === item;
-      if (typeFilter === "organizers") return ev.organizer === item || (ev.coOrganizers ?? []).includes(item);
-      if (typeFilter === "talent") return (ev.lineup ?? []).includes(item);
-      return true;
-    };
-    const own = (ev: typeof events[number]) =>
-      ev.organizer === myOrg || (ev.coOrganizers ?? []).includes(myOrg);
-    return events
-      .filter(ev => (isOrganizer ? own(ev) : matchEvent(ev) && picked(ev)))
-      .map(ev => {
-        const c = eventCounts.get(ev.id) ?? { views: 0, clicks: 0 };
-        return { ...ev, views: c.views, clicks: c.clicks };
-      })
-      .sort((x, y) => y.views - x.views || y.clicks - x.clicks);
-  })();
-
-  // When the search points at exactly one organizer, show that organizer's profile views too.
-  const orgSearchHits = organizers.filter(o => !!q && o.name.toLowerCase().includes(q));
-  const scopedOrgName: string | null = isOrganizer
-    ? (myOrg || null)
-    : typeFilter === "organizers" && item !== "all" ? item
-    : (typeFilter === "all" || typeFilter === "organizers") && orgSearchHits.length === 1 ? orgSearchHits[0].name : null;
-
-  const totals = {
-    views: scopedEvents.reduce((sum, e) => sum + e.views, 0),
-    clicks: scopedEvents.reduce((sum, e) => sum + e.clicks, 0),
-    profileViews: scopedOrgName ? (orgCounts.get(scopedOrgName)?.views ?? 0) : null,
-  };
-
-  const anyFilter = typeFilter !== "all" || !!q;
-  const clearFilters = () => { setTypeFilter("all"); setItem("all"); setSearch(""); };
-
-  // Items offered in the second dropdown, for the chosen type.
-  const itemOptions = useMemo(() => {
-    if (typeFilter === "events") return [...events].sort((a, b) => (a.title || "").localeCompare(b.title || "")).map(e => ({ value: String(e.id), label: e.title || "Untitled" }));
-    if (typeFilter === "organizers") return organizers.map(o => o.name).filter(Boolean).sort((a, b) => a.localeCompare(b)).map(n => ({ value: n, label: n }));
-    if (typeFilter === "talent") return Array.from(new Set(artists.map(a => a.stageName || a.name).filter(Boolean))).sort((a, b) => a.localeCompare(b)).map(n => ({ value: n, label: n }));
-    return [];
-  }, [typeFilter, events, organizers, artists]);
-
-  // Per-organizer rollup (admin overview): totals across every event they host.
-  const orgRollup = useMemo(() => {
-    return organizers
-      .map(o => {
-        const evs = events.filter(ev => ev.organizer === o.name || (ev.coOrganizers ?? []).includes(o.name));
-        const views = evs.reduce((s, ev) => s + (eventCounts.get(ev.id)?.views ?? 0), 0);
-        const clicks = evs.reduce((s, ev) => s + (eventCounts.get(ev.id)?.clicks ?? 0), 0);
-        return { id: o.id, name: o.name, events: evs.length, views, clicks, profileViews: orgCounts.get(o.name)?.views ?? 0 };
-      })
-      .sort((a, b) => b.views - a.views || b.clicks - a.clicks);
-  }, [organizers, events, eventCounts, orgCounts]);
-
-  // Per-talent rollup: totals across every event the artist performs in.
-  const talentRollup = useMemo(() => {
-    return artists
-      .map(a => {
-        const name = a.stageName || a.name;
-        const evs = events.filter(ev => (ev.lineup ?? []).includes(name));
-        const views = evs.reduce((sum, ev) => sum + (eventCounts.get(ev.id)?.views ?? 0), 0);
-        const clicks = evs.reduce((sum, ev) => sum + (eventCounts.get(ev.id)?.clicks ?? 0), 0);
-        return { id: a.id, name, events: evs.length, views, clicks };
-      })
-      .filter(t => t.name)
-      .sort((a, b) => b.views - a.views || b.clicks - a.clicks || b.events - a.events);
-  }, [artists, events, eventCounts]);
-
-  const orgRows = orgRollup.filter(o => (!q || has(o.name)) && (typeFilter !== "organizers" || item === "all" || o.name === item));
-  const talentRows = talentRollup.filter(t => (!q || has(t.name)) && (typeFilter !== "talent" || item === "all" || t.name === item));
-  const showOrgTable = !isOrganizer && (typeFilter === "organizers" || (typeFilter === "all" && (!q || orgRows.length > 0)));
+  const wantsOrgs = !isOrganizer && (typeFilter === "organizers" || typeFilter === "all");
   const showTalentTable = !isOrganizer && typeFilter === "talent";
+  const [eventsPage, setEventsPage] = usePage(filterKey);
+  const [orgsPage, setOrgsPage] = usePage(filterKey);
+  const [talentPage, setTalentPage] = usePage(filterKey);
+
+  const summary = useReport<Summary>(`/api/analytics/summary?${filterKey}`);
+  const events = useReport<Paged<EventRow>>(pageUrl("events", eventsPage, EVENTS_PER_PAGE));
+  const orgs = useReport<Paged<ReachRow>>(wantsOrgs ? pageUrl("organizers", orgsPage, REACH_PER_PAGE) : null);
+  const talent = useReport<Paged<ReachRow>>(showTalentTable ? pageUrl("talent", talentPage, REACH_PER_PAGE) : null);
+  const options = useReport<Option[]>(!isOrganizer && typeFilter !== "all" ? `/api/analytics/options?type=${typeFilter}` : null);
+
+  const orgRows = orgs.data?.rows ?? [];
+  const talentRows = talent.data?.rows ?? [];
+  const eventRows = events.data?.rows ?? [];
+  const showOrgTable = wantsOrgs && (typeFilter === "organizers" || !q || orgRows.length > 0 || orgs.failed);
+
+  // Until the first numbers arrive (or if they can't be loaded) the cards show a dash, not a misleading 0.
+  const totals = summary.data;
+  const num = (n: number | undefined) => (n === undefined ? "–" : n.toLocaleString());
+
+  const anyFilter = typeFilter !== "all" || !!search.trim();
+  const clearFilters = () => { setTypeFilter("all"); setItem("all"); setSearch(""); setQ(""); };
 
   return (
     <div style={{ padding: 32 }}>
@@ -188,7 +178,7 @@ export default function AdminAnalytics() {
                   placeholder={typeFilter === "events" ? "Search events…" : typeFilter === "organizers" ? "Search organizers…" : typeFilter === "talent" ? "Search talent…" : "Search events, organizers or talent…"}
                   style={{
                     width: "100%", padding: "9px 14px 9px 34px", borderRadius: 9,
-                    background: "#0d0d12", border: `1px solid ${q ? "rgba(232,220,192,0.5)" : "rgba(255,255,255,0.12)"}`,
+                    background: "#0d0d12", border: `1px solid ${search.trim() ? "rgba(232,220,192,0.5)" : "rgba(255,255,255,0.12)"}`,
                     color: "#fff", fontSize: 13, outline: "none", fontFamily: "inherit",
                   }}
                 />
@@ -225,8 +215,9 @@ export default function AdminAnalytics() {
                     color: "#fff", fontSize: 13, outline: "none", fontFamily: "inherit", cursor: "pointer",
                   }}
                 >
+                  {options.loading && item !== "all" && <option value={item}>{item}</option>}
                   <option value="all">{typeFilter === "events" ? "All events" : typeFilter === "organizers" ? "All organizers" : "All talent"}</option>
-                  {itemOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  {(options.loading ? [] : options.data ?? []).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
               </div>
             )}
@@ -244,21 +235,26 @@ export default function AdminAnalytics() {
 
       {/* Stat cards */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 16, marginBottom: 16 }}>
-        <StatCard icon={<Eye size={16} />} label="Page Views" value={totals.views.toLocaleString()} accent="#E8DCC0" />
-        <StatCard icon={<MousePointerClick size={16} />} label="Ticket / Link Clicks" value={totals.clicks.toLocaleString()} accent="#60a5fa" />
-        <StatCard icon={<Percent size={16} />} label="Click-through Rate" value={ctr(totals.clicks, totals.views).toFixed(1)} suffix="%" accent="#e879f9" />
-        {scopedOrgName
-          ? <StatCard icon={<Building2 size={16} />} label="Profile Views" value={(totals.profileViews ?? 0).toLocaleString()} accent="#f59e0b" />
-          : <StatCard icon={<CalendarDays size={16} />} label="Events Tracked" value={scopedEvents.length.toLocaleString()} accent="#f59e0b" />}
+        <StatCard icon={<Eye size={16} />} label="Page Views" value={num(totals?.views)} accent="#E8DCC0" />
+        <StatCard icon={<MousePointerClick size={16} />} label="Ticket / Link Clicks" value={num(totals?.clicks)} accent="#60a5fa" />
+        <StatCard icon={<Percent size={16} />} label="Click-through Rate" value={totals ? ctr(totals.clicks, totals.views).toFixed(1) : "–"} suffix="%" accent="#e879f9" />
+        {totals && totals.profileViews !== null
+          ? <StatCard icon={<Building2 size={16} />} label="Profile Views" value={num(totals.profileViews)} accent="#f59e0b" />
+          : <StatCard icon={<CalendarDays size={16} />} label="Events Tracked" value={num(totals?.events)} accent="#f59e0b" />}
         {/* Admin: how much has been added to the site overall (not affected by the filters) */}
         {!isOrganizer && (
           <>
-            <StatCard icon={<CalendarDays size={16} />} label="Total Events" value={events.length.toLocaleString()} accent="#38bdf8" />
-            <StatCard icon={<Music2 size={16} />} label="Total Artists" value={artists.length.toLocaleString()} accent="#f472b6" />
-            <StatCard icon={<Building2 size={16} />} label="Total Organizers" value={organizers.length.toLocaleString()} accent="#a78bfa" />
+            <StatCard icon={<CalendarDays size={16} />} label="Total Events" value={num(totals?.site?.events)} accent="#38bdf8" />
+            <StatCard icon={<Music2 size={16} />} label="Total Artists" value={num(totals?.site?.artists)} accent="#f472b6" />
+            <StatCard icon={<Building2 size={16} />} label="Total Organizers" value={num(totals?.site?.organizers)} accent="#a78bfa" />
           </>
         )}
       </div>
+      {summary.failed && (
+        <p style={{ fontSize: 12, color: "rgba(255,255,255,0.45)", marginBottom: 16 }}>
+          Couldn&apos;t load the latest totals. <button onClick={summary.retry} style={{ color: "#E8DCC0", background: "none", border: "none", cursor: "pointer", fontSize: 12 }}>Try again</button>
+        </p>
+      )}
 
       {/* Ticket-sales note (no checkout integration yet) */}
       <div style={{ ...card, padding: "12px 16px", display: "flex", alignItems: "flex-start", gap: 10, marginBottom: 24, background: "rgba(96,165,250,0.05)", borderColor: "rgba(96,165,250,0.2)" }}>
@@ -286,7 +282,7 @@ export default function AdminAnalytics() {
                   ))}
                 </tr>
               </thead>
-              <tbody>
+              <tbody style={dim(orgs.loading)}>
                 {orgRows.map((o, i) => {
                   const active = typeFilter === "organizers" && item === o.name;
                   return (
@@ -309,12 +305,11 @@ export default function AdminAnalytics() {
                     </tr>
                   );
                 })}
-                {orgRows.length === 0 && (
-                  <tr><td colSpan={5} style={{ padding: "28px 20px", textAlign: "center", color: "rgba(255,255,255,0.25)" }}>{q ? "No organizers match this search." : "No organizers yet."}</td></tr>
-                )}
+                <StatusRow span={5} report={orgs} empty={q ? "No organizers match this search." : "No organizers yet."} />
               </tbody>
             </table>
           </div>
+          <Pager data={orgs.data} onPage={setOrgsPage} />
         </div>
       )}
 
@@ -326,7 +321,7 @@ export default function AdminAnalytics() {
             <h2 style={{ fontSize: 13, fontWeight: 800, color: "#fff", textTransform: "uppercase", letterSpacing: "0.05em" }}>Talent — Reach Summary</h2>
             <span style={{ fontSize: 11, color: "rgba(255,255,255,0.3)", marginLeft: "auto" }}>Click a row to see that talent&apos;s events</span>
           </div>
-          <div style={{ overflowX: "auto", maxHeight: 420, overflowY: "auto" }}>
+          <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, minWidth: 560 }}>
               <thead>
                 <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
@@ -335,7 +330,7 @@ export default function AdminAnalytics() {
                   ))}
                 </tr>
               </thead>
-              <tbody>
+              <tbody style={dim(talent.loading)}>
                 {talentRows.map((t, i) => {
                   const active = item === t.name;
                   return (
@@ -352,12 +347,11 @@ export default function AdminAnalytics() {
                     </tr>
                   );
                 })}
-                {talentRows.length === 0 && (
-                  <tr><td colSpan={5} style={{ padding: "28px 20px", textAlign: "center", color: "rgba(255,255,255,0.25)" }}>{q ? "No talent match this search." : "No talent yet."}</td></tr>
-                )}
+                <StatusRow span={5} report={talent} empty={q ? "No talent match this search." : "No talent yet."} />
               </tbody>
             </table>
           </div>
+          <Pager data={talent.data} onPage={setTalentPage} />
         </div>
       )}
 
@@ -378,13 +372,13 @@ export default function AdminAnalytics() {
                 ))}
               </tr>
             </thead>
-            <tbody>
-              {scopedEvents.map((ev, i) => (
-                <tr key={ev.id} style={{ borderBottom: i < scopedEvents.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none" }}>
+            <tbody style={dim(events.loading)}>
+              {eventRows.map((ev, i) => (
+                <tr key={ev.id} style={{ borderBottom: i < eventRows.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none" }}>
                   <td style={{ padding: "11px 20px", color: "#fff", fontWeight: 600 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                       {ev.image
-                        ? <img src={ev.image} alt="" style={{ width: 30, height: 38, borderRadius: 5, objectFit: "cover", flexShrink: 0, background: "#000" }} />
+                        ? <img src={thumb(ev.image, 80)} alt="" loading="lazy" decoding="async" style={{ width: 30, height: 38, borderRadius: 5, objectFit: "cover", flexShrink: 0, background: "#000" }} />
                         : <div style={{ width: 30, height: 38, borderRadius: 5, background: "rgba(255,255,255,0.05)", flexShrink: 0 }} />}
                       <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 260 }}>{ev.title || "Untitled"}</span>
                     </div>
@@ -397,17 +391,11 @@ export default function AdminAnalytics() {
                   <td style={{ padding: "11px 20px", textAlign: "right", color: "#E8DCC0", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{ctr(ev.clicks, ev.views).toFixed(1)}%</td>
                 </tr>
               ))}
-              {!loading && scopedEvents.length === 0 && (
-                <tr><td colSpan={isOrganizer ? 4 : 5} style={{ padding: "28px 20px", textAlign: "center", color: "rgba(255,255,255,0.25)" }}>
-                  {isOrganizer ? "No events assigned to your organizer account yet." : "No events match this search."}
-                </td></tr>
-              )}
-              {loading && (
-                <tr><td colSpan={isOrganizer ? 4 : 5} style={{ padding: "28px 20px", textAlign: "center", color: "rgba(255,255,255,0.25)" }}>Loading…</td></tr>
-              )}
+              <StatusRow span={isOrganizer ? 4 : 5} report={events} empty={isOrganizer ? "No events assigned to your organizer account yet." : "No events match this search."} />
             </tbody>
           </table>
         </div>
+        <Pager data={events.data} onPage={setEventsPage} />
       </div>
     </div>
   );

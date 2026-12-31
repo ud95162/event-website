@@ -7,6 +7,7 @@ import { useAdminData, Event } from "../../context/AdminDataContext";
 import { Plus, Pencil, Trash2, X, Check, Search, ArrowUp, ArrowDown, ArrowUpDown, List, LayoutGrid, MapPin, Calendar, ChevronLeft, ChevronRight } from "lucide-react";
 import { fmtStamp } from "../../lib/stamps";
 import { adminFetch } from "../../lib/adminFetch";
+import { thumb } from "../../lib/images";
 
 const LIST_STATE_KEY = "admin-events-list";
 const PER_PAGE_OPTIONS = [10, 25, 50, 100];
@@ -265,7 +266,7 @@ export default function EventsAdminPage() {
             {paged.map((ev: Event) => (
               <div key={ev.id} style={{ background: "#0d0d0d", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 12, overflow: "hidden", display: "flex", flexDirection: "column" }}>
                 <div style={{ position: "relative", height: 130 }}>
-                  <img src={ev.image} alt={ev.title} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  <img src={thumb(ev.image, 600)} loading="lazy" decoding="async" alt={ev.title} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                   <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(13,13,13,0.9) 0%, transparent 60%)" }} />
                   {ev.badge && (
                     <span style={{ position: "absolute", top: 8, left: 8, fontSize: 8, fontWeight: 800, letterSpacing: "0.15em", textTransform: "uppercase", padding: "3px 8px", borderRadius: 999, background: "rgba(232,220,192,0.9)", color: "#000" }}>{ev.badge}</span>
@@ -343,7 +344,7 @@ export default function EventsAdminPage() {
                   onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
                 >
                   <td style={{ padding: "12px 16px" }}>
-                    <img src={ev.image} alt={ev.title} style={{ width: 40, height: 40, borderRadius: 6, objectFit: "cover" }} />
+                    <img src={thumb(ev.image, 100)} loading="lazy" decoding="async" alt={ev.title} style={{ width: 40, height: 40, borderRadius: 6, objectFit: "cover" }} />
                   </td>
                   <td style={{ padding: "12px 16px", color: "#fff", fontWeight: 600 }}>{ev.title}</td>
                   <td style={{ padding: "12px 16px", color: "rgba(255,255,255,0.4)" }}>{ev.date}</td>

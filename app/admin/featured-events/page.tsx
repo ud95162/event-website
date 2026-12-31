@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useAdminData } from "../../context/AdminDataContext";
 import { Star, Search } from "lucide-react";
+import { thumb } from "../../lib/images";
 
 export default function FeaturedEventsPage() {
   const { events, updateEvent, loading } = useAdminData();
@@ -87,7 +88,7 @@ export default function FeaturedEventsPage() {
                 {/* Poster (4:5) */}
                 <div style={{ position: "relative", width: "100%", aspectRatio: "4 / 5", overflow: "hidden", background: "#000" }}>
                   {ev.image ? (
-                    <img src={ev.image} alt={ev.title} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center", opacity: isFeatured ? 1 : 0.75 }} />
+                    <img src={thumb(ev.image, 600)} loading="lazy" decoding="async" alt={ev.title} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center", opacity: isFeatured ? 1 : 0.75 }} />
                   ) : (
                     <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.2)", fontSize: 11 }}>No poster</div>
                   )}

@@ -6,6 +6,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useAdminData, Artist } from "../../context/AdminDataContext";
 import { Search, Plus, Pencil, Trash2, X, Check, Star, List, LayoutGrid, MapPin, ChevronLeft, ChevronRight } from "lucide-react";
 import { fmtStamp } from "../../lib/stamps";
+import { thumb } from "../../lib/images";
 
 const LIST_STATE_KEY = "admin-artists-list";
 const PER_PAGE_OPTIONS = [10, 25, 50, 100];
@@ -131,7 +132,7 @@ export default function ArtistsAdminPage() {
             {paged.map(a => (
               <div key={a.id} style={{ background: "#0d0d0d", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 12, overflow: "hidden", display: "flex", flexDirection: "column" }}>
                 <div style={{ position: "relative", height: 160 }}>
-                  <img src={a.image} alt={displayName(a)} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
+                  <img src={thumb(a.image, 600)} loading="lazy" decoding="async" alt={displayName(a)} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
                   <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(13,13,13,0.9) 0%, transparent 55%)" }} />
                   {a.rating != null && a.rating > 0 && (
                     <span style={{ position: "absolute", top: 8, right: 8, display: "flex", alignItems: "center", gap: 3, fontSize: 11, fontWeight: 700, color: "#f59e0b", background: "rgba(0,0,0,0.6)", borderRadius: 999, padding: "2px 8px" }}>
@@ -190,7 +191,7 @@ export default function ArtistsAdminPage() {
                 onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
               >
                 <td style={{ padding: "12px 16px" }}>
-                  <img src={a.image} alt={displayName(a)} style={{ width: 40, height: 40, borderRadius: "50%", objectFit: "cover" }} />
+                  <img src={thumb(a.image, 100)} loading="lazy" decoding="async" alt={displayName(a)} style={{ width: 40, height: 40, borderRadius: "50%", objectFit: "cover" }} />
                 </td>
                 <td style={{ padding: "12px 16px", color: "#fff", fontWeight: 600 }}>{displayName(a)}</td>
                 <td style={{ padding: "12px 16px", color: "rgba(255,255,255,0.4)" }}>{a.role}</td>

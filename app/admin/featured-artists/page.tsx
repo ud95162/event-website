@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useAdminData } from "../../context/AdminDataContext";
 import { Star, Search } from "lucide-react";
+import { thumb } from "../../lib/images";
 
 export default function FeaturedArtistsPage() {
   const { artists, updateArtist, loading } = useAdminData();
@@ -88,7 +89,7 @@ export default function FeaturedArtistsPage() {
                 {/* Portrait (1:1) */}
                 <div style={{ position: "relative", width: "100%", aspectRatio: "1 / 1", overflow: "hidden", background: "#000" }}>
                   {ar.image ? (
-                    <img src={ar.image} alt={displayName} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center", opacity: isFeatured ? 1 : 0.75 }} />
+                    <img src={thumb(ar.image, 600)} loading="lazy" decoding="async" alt={displayName} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center", opacity: isFeatured ? 1 : 0.75 }} />
                   ) : (
                     <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.2)", fontSize: 11 }}>No photo</div>
                   )}

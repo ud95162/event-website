@@ -33,6 +33,13 @@ const splitTitle = (t: string): string[] => {
   return [words.slice(0, mid).join(" "), words.slice(mid).join(" ")];
 };
 
+// Only banners in the recommended 2:1 shape are enlarged to fill the frame: they are made with a 10% margin
+// for the edges this trims (at most 10% per side, as the frame stays between 5:2 and 8:5). Any other shape
+// is shown in full over a blurred backdrop, so its text is never cut.
+const MAX_TRIM = 0.205;
+const fillsFrame = (image?: number, frame?: number) =>
+  !!image && !!frame && Math.abs(image - 2) <= 0.05 && 1 - Math.min(image / frame, frame / image) <= MAX_TRIM;
+
 const SLIDE_INTERVAL = 6000;
 const ANIM_MS        = 1000;
 
@@ -64,52 +71,30 @@ const categories = [
   { label: "Community Events", group: RED    },
 ];
 
-const FALLBACK_PANELS = [
-  {
-    image: "/banner3.png",
-    tag:   "MUSIC FESTIVAL",
-    date:  "15 08 2026 • COLOMBO RACECOURSE",
-    title: ["MUSIC", "FESTIVAL"],
-    desc:  "International DJs, live performances, and immersive stage experiences.",
-  },
-  {
-    image: "/banner4.png",
-    tag:   "WORLD MUSIC DAY",
-    date:  "21 06 2026 • COLOMBO CITY CENTRE",
-    title: ["WORLD", "MUSIC DAY"],
-    desc:  "Live acts, DJ sets, and cultural performances for the whole family.",
-  },
-  {
-    image: "/banner5.png",
-    tag:   "CONCERT NIGHT",
-    date:  "12 09 2026 • KANDY OPEN GROUNDS",
-    title: ["LIVE MUSIC", "& CULTURE"],
-    desc:  "Live performances under the stars with the finest artists from across the island.",
-  },
-];
-
 export default function Hero() {
   const { banners, loading } = useAdminData();
   const router = useRouter();
   // Slides come ONLY from admin-added banners (no public-folder fallback flashing
-  // while data loads). Text defaults per index still reuse FALLBACK_PANELS.
+  // while data loads), and only text the banner or its linked event really has is shown:
+  // a banner that is just an image appears as just the image.
   const panels: {
     image: string; tag: string; date: string; title: string[]; desc: string; slug: string | null; eventId: number | null; sponsored: boolean;
-  }[] = banners.map((b, i) => {
-    const fb = FALLBACK_PANELS[i % FALLBACK_PANELS.length];
+  }[] = banners.map((b) => {
     // The linked event's metadata is joined into the banner by the API (no events list needed).
     const hasEvent = b.eventId != null && !!b.eventTitle;
-    // Title & description come from the banner's own fields (falling back to the event, then the demo text).
-    const title = b.title ? splitTitle(b.title) : hasEvent ? splitTitle(b.eventTitle!) : fb.title;
+    // Title & description come from the banner's own fields (falling back to the linked event).
+    const title = b.title ? splitTitle(b.title) : hasEvent ? splitTitle(b.eventTitle!) : [];
     const rawDesc = b.description || b.eventDescription || "";
-    const desc = rawDesc ? rawDesc.slice(0, 120) + (rawDesc.length > 120 ? "…" : "") : fb.desc;
+    const desc = rawDesc.slice(0, 120) + (rawDesc.length > 120 ? "…" : "");
     // Date & venue come from the linked event.
     const venue = b.eventVenue || b.eventLocation || "";
-    const date = hasEvent ? `${b.eventDate}${venue ? " • " + venue.toUpperCase() : ""}` : fb.date;
-    const tag = b.eventTag ? b.eventTag.toUpperCase() : fb.tag;
+    const date = hasEvent ? [b.eventDate, venue.toUpperCase()].filter(Boolean).join(" • ") : "";
+    const tag = b.eventTag ? b.eventTag.toUpperCase() : "";
     return { image: b.url, tag, date, title, desc, slug: hasEvent ? eventSlug({ title: b.eventTitle! }) : null, eventId: b.eventId ?? null, sponsored: !!b.sponsored };
   });
   const hasPanels = panels.length > 0;
+  const hasText = (p: (typeof panels)[number]) => !!p.date || p.title.length > 0 || !!p.desc || p.eventId != null;
+  const imagesOnly = hasPanels && !panels.some(hasText);
 
   // Open the slide's event. If the banner is linked to an event but its details didn't come with
   // the banner (e.g. stale cached data), look the event up by id instead of falling back to /events.
@@ -131,6 +116,18 @@ export default function Hero() {
   // "ready" = new slide sits offscreen (no transition), "animating" = slides move
   const [phase,         setPhase]         = useState<"ready" | "animating">("animating");
   const [activeByGroup, setActiveByGroup] = useState<Record<string, string>>({ green: "Music" });
+
+  // Width / height of the frame and of each loaded banner, to decide how a banner is fitted.
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [frameRatio, setFrameRatio] = useState<number>();
+  const [imageRatios, setImageRatios] = useState<Record<string, number>>({});
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => { if (el.offsetHeight) setFrameRatio(el.offsetWidth / el.offsetHeight); });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const timerRef   = useRef<ReturnType<typeof setInterval> | null>(null);
   const currentRef = useRef(0);
@@ -168,11 +165,13 @@ export default function Hero() {
   const goNext = () => { goTo("left");  resetTimer(); };
   const goPrev = () => { goTo("right"); resetTimer(); };
 
+  // Restarted when the banners arrive (or their number changes): a timer started before that would
+  // keep seeing an empty list and never move.
   useEffect(() => {
     resetTimer();
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [panels.length]);
 
   const bigIdx  = current;
 
@@ -195,7 +194,8 @@ export default function Hero() {
       {/* ── Hero — all 3 panels absolutely positioned, slots animate ──── */}
       <div className="flex-1 w-full min-h-0 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div
-          className="h-full rounded-2xl"
+          ref={frameRef}
+          className={`hero-frame ${imagesOnly ? "hero-frame-images" : ""} rounded-2xl`}
           style={{ position: "relative", overflow: "hidden", background: "#0d0d12" }}
         >
           {/* Placeholder while banners load — avoids showing stale/public images */}
@@ -260,31 +260,37 @@ export default function Hero() {
                   className="absolute inset-0 w-full h-full object-cover"
                   style={{ filter: "blur(28px) brightness(0.55)", transform: "scale(1.15)" }}
                 />
-                {/* The actual banner, shown in full (never cropped) */}
+                {/* The actual banner */}
                 <img
                   src={p.image}
-                  alt={p.tag}
-                  className="relative w-full h-full object-contain object-center"
+                  alt={p.title.join(" ") || p.tag || "Banner"}
+                  onLoad={(e) => {
+                    const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+                    if (w && h) setImageRatios((prev) => (prev[p.image] ? prev : { ...prev, [p.image]: w / h }));
+                  }}
+                  className={`relative w-full h-full object-center ${fillsFrame(imageRatios[p.image], frameRatio) ? "object-cover" : "object-contain"}`}
                 />
 
-                {/* Gradient */}
-                <div
-                  className="absolute inset-0"
-                  style={{
-                    background: "linear-gradient(to top,rgba(0,0,0,.92) 0%,rgba(0,0,0,.45) 50%,rgba(0,0,0,.10) 100%)",
-                  }}
-                />
-                <div className="absolute inset-0 bg-gradient-to-r from-black/40 to-transparent" />
+                {/* Gradient — only there to keep the text readable */}
+                {hasText(p) && <>
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      background: "linear-gradient(to top,rgba(0,0,0,.92) 0%,rgba(0,0,0,.45) 50%,rgba(0,0,0,.10) 100%)",
+                    }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-r from-black/40 to-transparent" />
+                </>}
 
                 {/* Badge */}
-                <div className="absolute top-4 left-4" style={{ zIndex: 2 }}>
+                {p.tag && <div className="absolute top-4 left-4" style={{ zIndex: 2 }}>
                   <span
                     className="text-white text-[9px] font-black px-3 py-1 rounded-full tracking-[0.2em] uppercase whitespace-nowrap"
                     style={{ background: "#E9184F" }}
                   >
                     {p.tag}
                   </span>
-                </div>
+                </div>}
                 {p.sponsored && <div className="absolute top-4 right-4" style={{ zIndex: 2 }}><SponsoredTag size="md" /></div>}
 
                 {/* Text — only when big, each element animates in with stagger */}
@@ -298,7 +304,7 @@ export default function Hero() {
                   }}
                 >
                   {/* Date — letter-by-letter bold reveal */}
-                  <p
+                  {p.date && <p
                     key={`date-${i}-${bigIdx}`}
                     className="text-[12px] tracking-[0.35em] uppercase mb-3"
                   >
@@ -318,10 +324,10 @@ export default function Hero() {
                         {char === " " ? " " : char}
                       </span>
                     ))}
-                  </p>
+                  </p>}
 
                   {/* Title lines — each rises with stagger */}
-                  <h1 className="text-white font-black text-4xl lg:text-[3.1rem] leading-none uppercase mb-4 max-w-lg tracking-tight">
+                  {p.title.length > 0 && <h1 className="text-white font-black text-4xl lg:text-[3.1rem] leading-none uppercase mb-4 max-w-lg tracking-tight">
                     {p.title.map((line, j) => (
                       <span key={`${i}-${j}-${bigIdx}`} className="block overflow-hidden">
                         {renderWords(line, (k) => ({
@@ -331,10 +337,10 @@ export default function Hero() {
                         }))}
                       </span>
                     ))}
-                  </h1>
+                  </h1>}
 
                   {/* Description — letter-by-letter bold reveal after title */}
-                  <p
+                  {p.desc && <p
                     key={`desc-${i}-${bigIdx}`}
                     className="text-base font-semibold mb-7 max-w-sm leading-relaxed"
                   >
@@ -349,10 +355,10 @@ export default function Hero() {
                         }))}
                       </span>
                     ))}
-                  </p>
+                  </p>}
 
                   {/* CTA */}
-                  <button
+                  {p.eventId != null && <button
                     key={`cta-${i}-${bigIdx}`}
                     onClick={(e) => { e.stopPropagation(); openPanel(p); }}
                     className="flex items-center gap-3 group/btn cursor-pointer"
@@ -367,7 +373,7 @@ export default function Hero() {
                     <div className="w-8 h-8 rounded-full border border-white/30 flex items-center justify-center group-hover/btn:bg-white group-hover/btn:border-white transition-all">
                       <ArrowRight size={13} className="text-white group-hover/btn:text-black transition-colors" />
                     </div>
-                  </button>
+                  </button>}
                 </div>
               </div>
             );

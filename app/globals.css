@@ -163,6 +163,35 @@ body {
   overflow-x: clip; /* nothing may push the page sideways */
 }
 
+/* Home hero. On desktop the banner frame takes the height left on the screen under the header and search
+   bar (86px), but its shape always stays between 5:2 and 8:5. A 2:1 banner (2400 x 1200) therefore fills
+   it on any screen with at most 10% trimmed per side (see fillsFrame in Hero.tsx). When a slide has text,
+   small screens get a taller frame so the text fits: 16:9 on tablets, the full screen on phones. */
+.hero-section {
+  width: 100%;
+  height: calc(100dvh - var(--nav-h, 64px));
+  flex-shrink: 0;
+  overflow-x: clip;
+}
+.hero-frame { height: 100%; }
+@media (min-width: 768px) {
+  .hero-section { height: auto; }
+  .hero-frame { height: auto; aspect-ratio: 16 / 9; }
+}
+.hero-section:has(.hero-frame-images) { height: auto; }
+.hero-frame.hero-frame-images { height: auto; aspect-ratio: 2 / 1; }
+@media (min-width: 1024px) {
+  .hero-frame, .hero-frame.hero-frame-images {
+    --hero-w: min(100vw - 64px, 1216px);
+    aspect-ratio: auto;
+    height: clamp(
+      var(--hero-w) * 0.4,
+      100dvh - var(--nav-h, 64px) - 86px - clamp(8px, 1.6vh, 16px) - clamp(20px, 3.4vh, 32px),
+      var(--hero-w) * 0.625
+    );
+  }
+}
+
 .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
 .scrollbar-hide::-webkit-scrollbar { display: none; }
 

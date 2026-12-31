@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "../../context/AuthContext";
 import { useAdminData } from "../../context/AdminDataContext";
 import { Check, Search, MonitorPlay, Eye, EyeOff } from "lucide-react";
+import { thumb } from "../../lib/images";
 
 const card: React.CSSProperties = {
   background: "#0d0d0d", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 12,
@@ -199,7 +200,7 @@ export default function PopupAdminPage() {
                     }}
                   >
                     {ev.image
-                      ? <img src={ev.image} alt="" style={{ width: 40, height: 50, borderRadius: 6, objectFit: "cover", flexShrink: 0, background: "#000" }} />
+                      ? <img src={thumb(ev.image, 100)} loading="lazy" decoding="async" alt="" style={{ width: 40, height: 50, borderRadius: 6, objectFit: "cover", flexShrink: 0, background: "#000" }} />
                       : <div style={{ width: 40, height: 50, borderRadius: 6, background: "rgba(255,255,255,0.05)", flexShrink: 0 }} />}
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <p style={{ fontSize: 13, fontWeight: 700, color: "#fff", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ev.title || "Untitled"}</p>

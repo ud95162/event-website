@@ -148,6 +148,10 @@ function writeCache(key: string, data: unknown) {
   catch { /* quota exceeded / private mode — fall back to network + HTTP cache */ }
 }
 
+// Admin pages that need every event / every artist.
+const ADMIN_EVENT_PAGES = ["/admin/banners", "/admin/featured-events", "/admin/popup"];
+const ADMIN_ARTIST_PAGES = ["/admin/artists", "/admin/artists/new", "/admin/events/new", "/admin/featured-artists"];
+
 export function AdminDataProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   // The full events list is the heavy one (base64 images). Skip it on the home page, the
@@ -156,11 +160,13 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
   // (home + /events listing) — event detail still loads it to resolve the lineup.
   // /calendar fetches its events per-month, but still needs the (small) artists list for
   // its artist filter options, so only events are skipped there.
-  // The admin Events list pages through /api/events/admin and the edit form fetches its single
-  // event, so neither needs the full list either.
-  const skipEvents = pathname === "/" || pathname.startsWith("/events") || pathname === "/calendar"
-    || pathname === "/admin/events" || pathname === "/admin/events/new" || pathname === "/admin/my-events";
-  const skipArtists = pathname === "/" || pathname === "/events";
+  // Admin pages load a full list only where they really show it: everything else there pages through
+  // its own endpoint (/api/events/admin, /api/analytics/*), so it opens fast however many events exist.
+  const isAdmin = pathname.startsWith("/admin");
+  const skipEvents = isAdmin ? !ADMIN_EVENT_PAGES.includes(pathname)
+    : pathname === "/" || pathname.startsWith("/events") || pathname === "/calendar";
+  const skipArtists = isAdmin ? !ADMIN_ARTIST_PAGES.includes(pathname)
+    : pathname === "/" || pathname === "/events";
 
   const [events, setEvents] = useState<Event[]>([]);
   const [artists, setArtists] = useState<Artist[]>([]);
@@ -179,6 +185,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
   const lightStarted = useRef(false);
   const eventsStarted = useRef(false);
   const artistsStarted = useRef(false);
+  const pendingLoads = useRef(0);
 
   // Hydrate instantly from the last-good cache (once), so repeat visits render immediately.
   useEffect(() => {
@@ -230,18 +237,22 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
 
     if (jobs.length) {
       setLoading(true);
-      let active = true;
-      Promise.allSettled(jobs).finally(() => { if (active) setLoading(false); });
-      return () => { active = false; };
+      // Counted rather than cancelled: moving to another page mid-load must not leave `loading` stuck on.
+      pendingLoads.current += 1;
+      Promise.allSettled(jobs).finally(() => {
+        pendingLoads.current -= 1;
+        if (pendingLoads.current === 0) setLoading(false);
+      });
     }
   }, [skipEvents, skipArtists]);
 
   // Background prefetch: once the first view is interactive, quietly warm the browser's
   // HTTP cache for the endpoints other pages use, so navigating to them is instant.
-  // Runs once per app load, after idle, so it never competes with the critical data.
+  // Runs once per app load, after idle, so it never competes with the critical data. Those are all
+  // public pages, so the admin area doesn't spend its connections on them.
   const prefetchStarted = useRef(false);
   useEffect(() => {
-    if (prefetchStarted.current) return;
+    if (isAdmin || prefetchStarted.current) return;
     prefetchStarted.current = true;
 
     const warm = () => {
@@ -272,7 +283,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
     };
     if (typeof w.requestIdleCallback === "function") w.requestIdleCallback(warm, { timeout: 4000 });
     else setTimeout(warm, 2500);
-  }, []);
+  }, [isAdmin]);
 
   // Signing in as admin adds the organizers' login usernames, which the public list leaves out.
   const { user } = useAuth();
@@ -473,7 +484,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
       const updated = await jsonFetch<Banner>(`/api/banners/${b.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: b.url, eventId: b.eventId ?? null, title: b.title ?? null, description: b.description ?? null }),
+        body: JSON.stringify({ url: b.url, eventId: b.eventId ?? null, title: b.title ?? null, description: b.description ?? null, sponsored: !!b.sponsored }),
       });
       setBanners((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
       return true;

@@ -130,7 +130,7 @@ export default function Home() {
         ) : (
           <>
             {/* Hero + search bar */}
-            <div className="snap-section flex flex-col">
+            <div className="hero-section flex flex-col">
               <StickySearchFilters />
               <Hero />
             </div>
