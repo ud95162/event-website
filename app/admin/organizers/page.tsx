@@ -9,6 +9,9 @@ import ImageUpload from "../components/ImageUpload";
 import PasswordInput from "../components/PasswordInput";
 import { fmtStamp } from "../../lib/stamps";
 import { thumb } from "../../lib/images";
+import Pager from "../components/Pager";
+
+const PER_PAGE = 12;
 
 const inputStyle: React.CSSProperties = {
   width: "100%", padding: "10px 14px", borderRadius: 8,
@@ -32,6 +35,7 @@ export default function OrganizersAdminPage() {
   const { organizers: allOrganizers, addOrganizer, updateOrganizer, deleteOrganizer } = useAdminData();
 
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -51,6 +55,9 @@ export default function OrganizersAdminPage() {
         [o.name, o.email, o.phone, o.username, o.description]
           .some(v => (v ?? "").toLowerCase().includes(q)))
     : allOrganizers;
+  // Clamped, so deleting the last organizer on a page steps back to the one before.
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(organizers.length / PER_PAGE)));
+  const paged = organizers.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE);
 
   const set = (key: keyof FormState, val: string | boolean) =>
     setForm(prev => ({ ...prev, [key]: val }));
@@ -128,7 +135,7 @@ export default function OrganizersAdminPage() {
           <Search size={14} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "rgba(255,255,255,0.3)", pointerEvents: "none" }} />
           <input
             value={search}
-            onChange={e => setSearch(e.target.value)}
+            onChange={e => { setSearch(e.target.value); setPage(1); }}
             placeholder="Search organizers by name, email or phone…"
             style={{ width: "100%", padding: "9px 12px 9px 34px", borderRadius: 8, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.1)", color: "#fff", fontSize: 13, outline: "none", boxSizing: "border-box", fontFamily: "inherit" }}
           />
@@ -245,7 +252,7 @@ export default function OrganizersAdminPage() {
       )}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 16 }}>
-        {organizers.map(org => (
+        {paged.map(org => (
           <div key={org.id} style={{ background: "#0d0d0d", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 12, overflow: "hidden" }}>
             {org.banner ? (
               <img src={thumb(org.banner, 600)} loading="lazy" decoding="async" alt="" style={{ width: "100%", height: 90, objectFit: "cover", display: "block" }} />
@@ -293,6 +300,8 @@ export default function OrganizersAdminPage() {
           </div>
         ))}
       </div>
+
+      <Pager page={currentPage} perPage={PER_PAGE} total={organizers.length} onPage={setPage} />
 
       {organizers.length === 0 && (
         <div style={{ padding: "40px 20px", textAlign: "center", color: "rgba(255,255,255,0.25)", fontSize: 13, background: "#0d0d0d", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 12 }}>

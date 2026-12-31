@@ -4,17 +4,25 @@ import { useMemo, useState } from "react";
 import { useAdminData } from "../../context/AdminDataContext";
 import { Star, Search } from "lucide-react";
 import { thumb } from "../../lib/images";
+import Pager from "../components/Pager";
+
+const PER_PAGE = 20;
 
 export default function FeaturedArtistsPage() {
   const { artists, updateArtist, loading } = useAdminData();
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  // Starred state each card had before it was clicked here, so it keeps its place instead of jumping
+  // to another page. Cleared by a new search.
+  const [before, setBefore] = useState<Record<number, boolean>>({});
 
   const featuredCount = useMemo(() => artists.filter((a) => a.featured).length, [artists]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     // Featured first, then by id — makes the current selection easy to review.
-    const sorted = [...artists].sort((a, b) => Number(!!b.featured) - Number(!!a.featured) || a.id - b.id);
+    const rank = (a: (typeof artists)[number]) => Number(before[a.id] ?? !!a.featured);
+    const sorted = [...artists].sort((a, b) => rank(b) - rank(a) || a.id - b.id);
     if (!q) return sorted;
     return sorted.filter(
       (a) =>
@@ -22,11 +30,15 @@ export default function FeaturedArtistsPage() {
         a.role?.toLowerCase().includes(q) ||
         a.city?.toLowerCase().includes(q)
     );
-  }, [artists, query]);
+  }, [artists, query, before]);
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(filtered.length / PER_PAGE)));
+  const paged = filtered.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE);
 
   const toggle = (id: number, current: boolean) => {
     const ar = artists.find((a) => a.id === id);
-    if (ar) updateArtist({ ...ar, featured: !current });
+    if (!ar) return;
+    setBefore((b) => (id in b ? b : { ...b, [id]: current }));
+    updateArtist({ ...ar, featured: !current });
   };
 
   return (
@@ -49,7 +61,7 @@ export default function FeaturedArtistsPage() {
           <Search size={14} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "rgba(255,255,255,0.3)" }} />
           <input
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => { setQuery(e.target.value); setPage(1); setBefore({}); }}
             placeholder="Search artists…"
             style={{
               width: "100%", padding: "10px 12px 10px 34px", borderRadius: 9,
@@ -70,7 +82,7 @@ export default function FeaturedArtistsPage() {
         <p style={{ color: "rgba(255,255,255,0.35)", fontSize: 13 }}>No artists found.</p>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: 16 }}>
-          {filtered.map((ar) => {
+          {paged.map((ar) => {
             const isFeatured = !!ar.featured;
             const displayName = ar.stageName || ar.name;
             return (
@@ -117,6 +129,7 @@ export default function FeaturedArtistsPage() {
           })}
         </div>
       )}
+      {!loading && <Pager page={currentPage} perPage={PER_PAGE} total={filtered.length} onPage={setPage} />}
     </div>
   );
 }
