@@ -50,7 +50,7 @@ function BannerCard({ banner, index, events, onUpdate, onDelete }: {
   return (
     <div style={{ borderRadius: 12, overflow: "hidden", background: "#0d0d0d", border: "1px solid rgba(255,255,255,0.07)" }}>
       {/* Image */}
-      <div style={{ position: "relative", aspectRatio: "16/9", background: "#000" }}>
+      <div style={{ position: "relative", aspectRatio: "2/1", background: "#000" }}>
         <img
           src={banner.url}
           alt="Banner"
@@ -88,7 +88,7 @@ function BannerCard({ banner, index, events, onUpdate, onDelete }: {
             value={draftImage}
             onChange={setDraftImage}
             aspectRatio="wide"
-            hint="Wide landscape image (16:9 recommended) · PNG, JPG, WEBP · Max 5 MB"
+            hint="Recommended size 2400 × 1200 px (2:1) — keep text and logos 10% away from every edge · PNG, JPG, WEBP · Max 5 MB"
           />
           <div style={{ display: "flex", gap: 8, marginTop: 12, justifyContent: "flex-end" }}>
             <button type="button" onClick={() => { setEditingImage(false); setDraftImage(banner.url); }} style={{ padding: "7px 16px", borderRadius: 8, background: "transparent", border: "1px solid rgba(255,255,255,0.12)", color: "rgba(255,255,255,0.45)", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>Cancel</button>
@@ -205,7 +205,7 @@ export default function BannersAdminPage() {
             value={newImage}
             onChange={setNewImage}
             aspectRatio="wide"
-            hint="Wide landscape image (16:9 recommended) · PNG, JPG, WEBP · Max 5 MB"
+            hint="Recommended size 2400 × 1200 px (2:1) — keep text and logos 10% away from every edge · PNG, JPG, WEBP · Max 5 MB"
           />
           <div style={{ marginTop: 16 }}>
             <label style={labelStyle}>Title</label>
