@@ -1,32 +1,51 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useAdminData } from "../../context/AdminDataContext";
+import { useEffect, useState } from "react";
+import { useAdminData, Event } from "../../context/AdminDataContext";
 import { Star, Search } from "lucide-react";
 import { thumb } from "../../lib/images";
+import Pager from "../components/Pager";
+
+const PER_PAGE = 20;
 
 export default function FeaturedEventsPage() {
-  const { events, updateEvent, loading } = useAdminData();
+  const { updateEvent } = useAdminData();
   const [query, setQuery] = useState("");
+  const [search, setSearch] = useState("");   // what the server is asked for: the query after a pause in typing
+  const [page, setPage] = useState(1);
+  // Events are paged on the server (/api/events/admin), featured first: only this page is downloaded.
+  const [data, setData] = useState<{ events: Event[]; total: number; page: number; featuredCount: number } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
-  const featuredCount = useMemo(() => events.filter((e) => e.featured).length, [events]);
+  useEffect(() => {
+    const t = setTimeout(() => { if (query.trim() !== search) { setSearch(query.trim()); setPage(1); } }, 300);
+    return () => clearTimeout(t);
+  }, [query, search]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    // Featured first, then by id — makes the current selection easy to review.
-    const sorted = [...events].sort((a, b) => Number(!!b.featured) - Number(!!a.featured) || a.id - b.id);
-    if (!q) return sorted;
-    return sorted.filter(
-      (e) =>
-        e.title?.toLowerCase().includes(q) ||
-        e.location?.toLowerCase().includes(q) ||
-        e.venue?.toLowerCase().includes(q)
-    );
-  }, [events, query]);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const params = new URLSearchParams({ featured: "first", page: String(page), limit: String(PER_PAGE) });
+    if (search) params.set("q", search);
+    fetch(`/api/events/admin?${params}`, { cache: "no-store", signal: ctrl.signal })
+      .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+      .then(d => { if (!ctrl.signal.aborted) { setData(d); setFailed(false); } })
+      .catch(() => { if (!ctrl.signal.aborted) setFailed(true); });
+    return () => ctrl.abort();
+  }, [page, search, attempt]);
 
-  const toggle = (id: number, current: boolean) => {
-    const ev = events.find((e) => e.id === id);
-    if (ev) updateEvent({ ...ev, featured: !current });
+  const events = data?.events ?? [];
+
+  // The card stays where it is when starred; the order is refreshed the next time a page loads.
+  const mark = (id: number, featured: boolean) => setData(d => d && {
+    ...d,
+    featuredCount: d.featuredCount + (featured ? 1 : -1),
+    events: d.events.map(e => (e.id === id ? { ...e, featured } : e)),
+  });
+  const toggle = async (ev: Event) => {
+    const featured = !ev.featured;
+    mark(ev.id, featured);
+    if (!(await updateEvent({ ...ev, featured }))) mark(ev.id, !featured);   // not saved: put it back
   };
 
   return (
@@ -60,23 +79,27 @@ export default function FeaturedEventsPage() {
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 7, padding: "8px 14px", borderRadius: 999, background: "rgba(232,220,192,0.1)", border: "1px solid rgba(232,220,192,0.25)" }}>
           <Star size={13} style={{ color: "#E8DCC0", fill: "#E8DCC0" }} />
-          <span style={{ fontSize: 12, fontWeight: 700, color: "#E8DCC0" }}>{featuredCount} featured</span>
+          <span style={{ fontSize: 12, fontWeight: 700, color: "#E8DCC0" }}>{data?.featuredCount ?? "–"} featured</span>
         </div>
       </div>
 
-      {loading ? (
+      {failed ? (
+        <p style={{ color: "rgba(255,255,255,0.35)", fontSize: 13 }}>
+          Couldn&apos;t load events. <button type="button" onClick={() => setAttempt(a => a + 1)} style={{ color: "#E8DCC0", background: "none", border: "none", cursor: "pointer", fontSize: 13 }}>Try again</button>
+        </p>
+      ) : !data ? (
         <p style={{ color: "rgba(255,255,255,0.35)", fontSize: 13 }}>Loading…</p>
-      ) : filtered.length === 0 ? (
+      ) : events.length === 0 ? (
         <p style={{ color: "rgba(255,255,255,0.35)", fontSize: 13 }}>No events found.</p>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 16 }}>
-          {filtered.map((ev) => {
+          {events.map((ev) => {
             const isFeatured = !!ev.featured;
             return (
               <button
                 key={ev.id}
                 type="button"
-                onClick={() => toggle(ev.id, isFeatured)}
+                onClick={() => toggle(ev)}
                 style={{
                   textAlign: "left", cursor: "pointer", padding: 0, overflow: "hidden",
                   borderRadius: 12, background: "#0d0d0d",
@@ -117,6 +140,7 @@ export default function FeaturedEventsPage() {
           })}
         </div>
       )}
+      {!failed && data && <Pager page={data.page} perPage={PER_PAGE} total={data.total} onPage={setPage} />}
     </div>
   );
 }

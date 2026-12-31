@@ -149,7 +149,7 @@ function writeCache(key: string, data: unknown) {
 }
 
 // Admin pages that need every event / every artist.
-const ADMIN_EVENT_PAGES = ["/admin/banners", "/admin/featured-events", "/admin/popup"];
+const ADMIN_EVENT_PAGES = ["/admin/banners", "/admin/popup"];
 const ADMIN_ARTIST_PAGES = ["/admin/artists", "/admin/artists/new", "/admin/events/new", "/admin/featured-artists"];
 
 export function AdminDataProvider({ children }: { children: ReactNode }) {

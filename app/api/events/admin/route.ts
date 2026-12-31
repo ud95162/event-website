@@ -9,6 +9,7 @@ import { mapEventRow } from "../../../lib/mappers";
 // follow-up query loads full rows only for the requested page.
 //
 // Query: page (1-based, default 1), limit (default 10, max 100), q, location,
+//        featured=first (featured events lead, and q also searches location and venue; adds featuredCount),
 //        organizer (exact name), date (yyyy-mm-dd), month (yyyy-mm), period (today|week|month), sort (asc|desc)
 
 const DEFAULT_LIMIT = 10;
@@ -43,8 +44,9 @@ export async function GET(req: NextRequest) {
   const month = sp.get("month") ?? "";
   const period = sp.get("period") ?? "";
   const sort = sp.get("sort") === "asc" ? "asc" : sp.get("sort") === "desc" ? "desc" : "";
+  const featuredFirst = sp.get("featured") === "first";
 
-  const [meta] = await pool.query<any[]>("SELECT id, title, date, location, organizer FROM events ORDER BY id");
+  const [meta] = await pool.query<any[]>("SELECT id, title, date, location, venue, organizer, featured FROM events ORDER BY id");
 
   // Locations offered in the dropdown are scoped to the organizer when one is given.
   const scoped = organizer ? meta.filter((r) => r.organizer === organizer) : meta;
@@ -52,7 +54,7 @@ export async function GET(req: NextRequest) {
 
   let matches = meta.filter((r) => {
     if (organizer && r.organizer !== organizer) return false;
-    if (q && !String(r.title ?? "").toLowerCase().includes(q)) return false;
+    if (q && !(featuredFirst ? [r.title, r.location, r.venue] : [r.title]).some((v) => String(v ?? "").toLowerCase().includes(q))) return false;
     if (location && r.location !== location) return false;
     if (date || month || period) {
       const d = new Date(r.date);
@@ -69,6 +71,8 @@ export async function GET(req: NextRequest) {
     matches = [...matches].sort((a, b) => (sort === "asc" ? t(a) - t(b) : t(b) - t(a)));
   }
 
+  if (featuredFirst) matches = [...matches].sort((a, b) => Number(!!b.featured) - Number(!!a.featured));
+
   const total = matches.length;
   const totalPages = Math.max(1, Math.ceil(total / limit));
   const page = Math.min(Math.max(parseInt(sp.get("page") ?? "", 10) || 1, 1), totalPages);
@@ -83,7 +87,7 @@ export async function GET(req: NextRequest) {
 
   // Admin data changes often and must reflect edits/deletes immediately.
   return NextResponse.json(
-    { events, total, page, limit, totalPages, locations },
+    { events, total, page, limit, totalPages, locations, ...(featuredFirst ? { featuredCount: meta.filter((r) => r.featured).length } : {}) },
     { headers: { "Cache-Control": "no-store" } }
   );
 }
