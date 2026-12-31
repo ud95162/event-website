@@ -9,6 +9,7 @@ import { eventSlug } from "../../lib/slug";
 import { statusColor } from "../../data/events";
 import { adminFetch } from "../../lib/adminFetch";
 import { Search, Calendar, MapPin, ChevronLeft, ChevronRight, ExternalLink, X, Plus, Pencil, Trash2, Check } from "lucide-react";
+import { thumb } from "../../lib/images";
 
 const PER_PAGE_OPTIONS = [10, 25, 50];
 
@@ -153,7 +154,7 @@ export default function MyEventsPage() {
           {events.map(ev => (
             <div key={ev.id} style={{ background: "#0d0d0d", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 12, overflow: "hidden", display: "flex", flexDirection: "column" }}>
               <div style={{ position: "relative", height: 140 }}>
-                {ev.image && <img src={ev.image} alt={ev.title} style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
+                {ev.image && <img src={thumb(ev.image, 600)} loading="lazy" decoding="async" alt={ev.title} style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
                 <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(13,13,13,0.9) 0%, transparent 60%)" }} />
                 {ev.badge && (
                   <span style={{ position: "absolute", top: 8, left: 8, fontSize: 8, fontWeight: 800, letterSpacing: "0.15em", textTransform: "uppercase", padding: "3px 8px", borderRadius: 999, background: "rgba(232,220,192,0.9)", color: "#000" }}>{ev.badge}</span>

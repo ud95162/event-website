@@ -8,6 +8,7 @@ import { Search, Plus, Pencil, Trash2, X, Check } from "lucide-react";
 import ImageUpload from "../components/ImageUpload";
 import PasswordInput from "../components/PasswordInput";
 import { fmtStamp } from "../../lib/stamps";
+import { thumb } from "../../lib/images";
 
 const inputStyle: React.CSSProperties = {
   width: "100%", padding: "10px 14px", borderRadius: 8,
@@ -247,14 +248,14 @@ export default function OrganizersAdminPage() {
         {organizers.map(org => (
           <div key={org.id} style={{ background: "#0d0d0d", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 12, overflow: "hidden" }}>
             {org.banner ? (
-              <img src={org.banner} alt="" style={{ width: "100%", height: 90, objectFit: "cover", display: "block" }} />
+              <img src={thumb(org.banner, 600)} loading="lazy" decoding="async" alt="" style={{ width: "100%", height: 90, objectFit: "cover", display: "block" }} />
             ) : (
               <div style={{ height: 90, background: "rgba(255,255,255,0.02)", borderBottom: "1px solid rgba(255,255,255,0.05)" }} />
             )}
             <div style={{ padding: 16 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}>
                 {org.logo ? (
-                  <img src={org.logo} alt={org.name} style={{ width: 40, height: 40, borderRadius: 8, objectFit: "cover", border: "1px solid rgba(255,255,255,0.1)" }} />
+                  <img src={thumb(org.logo, 100)} loading="lazy" decoding="async" alt={org.name} style={{ width: 40, height: 40, borderRadius: 8, objectFit: "cover", border: "1px solid rgba(255,255,255,0.1)" }} />
                 ) : (
                   <div style={{ width: 40, height: 40, borderRadius: 8, background: "rgba(232,220,192,0.1)", border: "1px solid rgba(232,220,192,0.15)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                     <span style={{ fontSize: 15, fontWeight: 900, color: "#E8DCC0" }}>{org.name[0]}</span>
